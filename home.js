@@ -1,0 +1,53 @@
+UI.page('home', 'Home', () => {
+  const { el, card } = UI, { settings, tasks, habits, topics } = Store.data, today = Store.today();
+  const list = tasks.filter(t => t.done ? (t.doneAt || t.date) === today : t.date && t.date <= today);
+  const done = list.filter(t => t.done).length;
+  const commit = () => { Store.save(); UI.render(); };
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
+  const title = el('input', { type: 'text', placeholder: 'Add a task for today', 'aria-label': 'New task', required: true, maxlength: 120 });
+  const priority = el('select', { 'aria-label': 'Priority' }, ['High', 'Medium', 'Low'].map(p => el('option', {}, p)));
+  priority.value = 'Medium';
+  const form = el('form', { onsubmit: e => {
+    e.preventDefault();
+    if (!title.value.trim() || Store.error) return;
+    tasks.push({ id: Store.id(), title: title.value.trim(), priority: priority.value, date: today, done: false });
+    commit();
+  } }, title, priority, el('button', { class: 'primary' }, 'Add task'));
+
+  const rank = { High: 0, Medium: 1, Low: 2 };
+  const items = [...list].sort((a, b) => a.done - b.done || rank[a.priority] - rank[b.priority]).map(t =>
+    el('li', { class: t.done ? 'done' : '' },
+      el('input', { type: 'checkbox', checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => { t.done = !t.done; t.doneAt = t.done ? today : ''; commit(); } }),
+      el('span', {}, t.title), el('small', { class: 'muted' }, t.priority),
+      el('button', { 'aria-label': 'Delete ' + t.title, onclick: () => { tasks.splice(tasks.indexOf(t), 1); commit(); } }, '✕')));
+
+  const due = habits.filter(h => Habits.due(h, today));
+  const next = tasks.filter(t => !t.done && t.date > today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  const daily = habits.filter(h => !h.target), pool = daily.length ? daily : habits;
+  const streak = pool.length ? Math.max(...pool.map(h => Habits.current(h, today))) + (daily.length ? ' days' : ' weeks') : '–';
+  const kpi = (label, value, cls = '') => el('section', { class: 'card kpi ' + cls }, el('div', { class: 'big' }, value), el('div', {}, label));
+
+  return [
+    el('header', {}, el('h1', {}, hello + (settings.name ? ', ' + settings.name : '')),
+      el('p', { class: 'muted' }, new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })),
+      el('p', {}, settings.vision || 'Add your vision line in Settings.')),
+    el('div', { class: 'grid' },
+      kpi('Completed today', list.length ? Math.round(done / list.length * 100) + '%' : '–'),
+      kpi('Tasks done', done + ' of ' + list.length),
+      kpi('Best current streak', streak), kpi('Study hours, 7 days', (Study.minutes(today) / 60).toFixed(1)),
+      card('Today’s priorities', 'wide', form, items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, 'No tasks yet. Add your first one above.')),
+      card('Today’s habits', 'green', due.length ? el('ul', {}, due.map(h => el('li', {},
+        el('input', { type: 'checkbox', checked: !!h.log[today], 'aria-label': h.name, onchange: () => Habits.toggle(h, today) }),
+        el('span', {}, h.name + (h.target ? ' (' + Habits.count(h, Habits.monday(today)) + '/' + h.target + ' this week)' : ''))))) : el('p', {}, el('a', { href: '#habits', style: 'color:#fff' }, habits.length ? 'Nothing scheduled today' : 'Add your first habit'))),
+      card('Upcoming tasks', '', next.length ? el('ul', {}, next.map(t => el('li', {}, el('span', {}, t.title), el('small', {}, t.date))))
+        : el('a', { href: '#tasks', style: 'color:inherit' }, 'Plan a task')), card('Study', 'orange', el('div', { class: 'big' }, topics.filter(t => t.next && t.next <= today).length),
+        el('p', {}, 'revisions due'), el('a', { href: '#study', style: 'color:#fff' }, 'Open Study')),
+      card('Health today', 'pink', el('p', {}, 'Water: ' + (Store.data.days[today]?.water || 0) + ' glasses'),
+        el('p', {}, 'Sleep: ' + (Store.data.days[today]?.sleep || '–') + ' h'), el('a', { href: '#health', style: 'color:#fff' }, 'Log health')),
+      card('Goals', '', Store.data.goals.length ? el('ul', {}, Store.data.goals.slice(0, 4).map(g => el('li', {}, el('span', {}, g.title),
+        el('progress', { max: g.milestones.length || 1, value: g.milestones.filter(m => m.done).length })))) : el('a', { href: '#goals', style: 'color:inherit' }, 'Set a goal')),
+      card('Life balance', 'full', Balance.latest() ? Balance.wheel(Balance.latest()[1]) : el('a', { href: '#balance', style: 'color:inherit' }, 'Rate your life areas')))
+  ];
+});

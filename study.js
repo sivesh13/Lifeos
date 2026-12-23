@@ -1,0 +1,80 @@
+const Study = {
+  gaps: [1, 3, 7, 14, 30], // days after first study
+  minutes(today, subject) {
+    const from = Habits.shift(today, -6);
+    return Store.data.sessions.filter(s => s.date >= from && s.date <= today && (!subject || s.subject === subject)).reduce((a, s) => a + Number(s.minutes), 0);
+  },
+  review(t, recalled, today) {
+    if (!recalled) Object.assign(t, { studied: today, step: 0, next: Habits.shift(today, 1) });
+    else {
+      t.step++;
+      if (t.step >= this.gaps.length) t.next = '';
+      else {
+        const planned = Habits.shift(t.studied, this.gaps[t.step]), earliest = Habits.shift(today, this.gaps[t.step] - this.gaps[t.step - 1]);
+        t.next = planned > earliest ? planned : earliest;
+      }
+    }
+  }
+};
+UI.page('study', 'Study', () => {
+  const { el, card } = UI, { topics, sessions } = Store.data, today = Store.today();
+  const commit = () => { if (!Store.error) Store.save(); UI.render(); };
+  const input = (label, extra = {}) => el('input', { type: 'text', placeholder: label, 'aria-label': label, required: true, maxlength: 80, ...extra });
+  const subjects = [...new Set([...topics, ...sessions].map(x => x.subject))].sort();
+  const list = el('datalist', { id: 'subjects' }, subjects.map(s => el('option', { value: s })));
+  const remove = (arr, x) => el('button', { 'aria-label': 'Delete', onclick: () => { if (confirm('Delete this entry?')) { arr.splice(arr.indexOf(x), 1); commit(); } } }, '✕');
+
+  const subject = input('Subject', { list: 'subjects' }), name = input('Topic');
+  const addTopic = el('form', { onsubmit: e => {
+    e.preventDefault();
+    if (!subject.value.trim() || !name.value.trim()) return;
+    topics.push({ id: Store.id(), subject: subject.value.trim(), name: name.value.trim(), studied: '', step: 0, next: '' });
+    commit();
+  } }, subject, name, el('button', { class: 'primary' }, 'Add topic'));
+
+  const sSubject = input('Subject', { list: 'subjects' });
+  const mins = input('Minutes', { type: 'number', min: 1, max: 720 }), date = input('Date', { type: 'date', value: today, max: today });
+  const log = el('form', { onsubmit: e => {
+    e.preventDefault();
+    if (!sSubject.value.trim()) return;
+    sessions.push({ id: Store.id(), subject: sSubject.value.trim(), minutes: Number(mins.value), date: date.value });
+    commit();
+  } }, sSubject, mins, date, el('button', { class: 'primary' }, 'Log session'));
+
+  const due = topics.filter(t => t.next && t.next <= today);
+  const review = (t, ok) => () => { Study.review(t, ok, today); commit(); };
+  const dueItems = due.map(t => el('li', {}, el('span', {}, t.name, el('small', { class: 'muted meta' }, t.subject)),
+    el('button', { class: 'primary', onclick: review(t, true) }, 'Recalled'), el('button', { onclick: review(t, false) }, 'Forgot')));
+  const topicItems = [...topics].sort((a, b) => a.subject.localeCompare(b.subject)).map(t => el('li', {},
+    el('span', {}, t.name, el('small', { class: 'muted meta' }, t.subject + ', ' + (!t.studied ? 'not started' : t.next ? 'revise ' + t.next : 'all 5 revisions done'))),
+    t.studied ? [] : el('button', { onclick: () => { Object.assign(t, { studied: today, step: 0, next: Habits.shift(today, 1) }); commit(); } }, 'Studied today'),
+    remove(topics, t)));
+
+  const week = [-6, -5, -4, -3, -2, -1, 0].map(n => {
+    const day = Habits.shift(today, n);
+    return { day, m: sessions.filter(s => s.date === day).reduce((a, s) => a + Number(s.minutes), 0) };
+  });
+  const top = Math.max(60, ...week.map(w => w.m));
+  const chart = el('div', { class: 'bars' }, week.map(w => el('div', {}, el('small', {}, (w.m / 60).toFixed(1)),
+    el('i', { style: 'height:' + Math.round(w.m / top * 90) + 'px' }),
+    el('small', {}, Habits.date(w.day).toLocaleDateString('en-IN', { weekday: 'short' })))));
+  const progress = subjects.map(s => {
+    const mine = topics.filter(t => t.subject === s), done = mine.filter(t => t.studied).length;
+    return el('li', {}, el('span', {}, s, el('small', { class: 'muted meta' }, done + ' of ' + mine.length + ' topics studied, ' + (Study.minutes(today, s) / 60).toFixed(1) + ' h in 7 days')),
+      el('progress', { max: mine.length || 1, value: done }));
+  });
+  const recent = [...sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8)
+    .map(s => el('li', {}, el('span', {}, s.subject + ', ' + s.minutes + ' min'), el('small', {}, s.date), remove(sessions, s)));
+  const empty = (items, text) => items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, text);
+
+  return [el('header', {}, el('h1', {}, 'Study')), list,
+    el('div', { class: 'grid' },
+      card('Due for revision', 'full', el('p', { class: 'muted' }, 'Recall from memory first, then check your notes and mark the result.'), empty(dueItems, 'Nothing due today.')),
+      card('Upcoming revisions', 'full', empty(topics.filter(t => t.next > today).sort((a, b) => a.next.localeCompare(b.next)).map(t =>
+        el('li', {}, el('span', {}, t.name, el('small', { class: 'muted meta' }, t.subject + ', revision ' + (t.step + 1) + ' of 5')),
+          el('strong', {}, Habits.date(t.next).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })))), 'No upcoming revisions.')),
+      card('Topics', 'wide', addTopic, empty(topicItems, 'Add your first topic above.')),
+      card('Subject progress', '', empty(progress, 'No subjects yet.')),
+      card('Study sessions', 'wide', log, empty(recent, 'No sessions logged.')),
+      card('Hours, last 7 days', '', chart))];
+});

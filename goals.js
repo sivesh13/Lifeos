@@ -1,0 +1,30 @@
+UI.page('goals', 'Goals', () => {
+  const { el, card } = UI, { goals } = Store.data;
+  const commit = () => { if (!Store.error) Store.save(); UI.render(); };
+  const input = label => el('input', { type: 'text', 'aria-label': label, placeholder: label, required: true, maxlength: 100 });
+  const select = (label, list) => el('select', { 'aria-label': label }, list.map(v => el('option', {}, v)));
+  const title = input('Goal'), term = select('Term', ['Short-term', 'Long-term']), category = select('Category', Habits.categories);
+  const form = el('form', { onsubmit: e => {
+    e.preventDefault();
+    if (!title.value.trim()) return;
+    goals.push({ id: Store.id(), title: title.value.trim(), term: term.value, category: category.value, milestones: [] });
+    commit();
+  } }, title, term, category, el('button', { class: 'primary' }, 'Add goal'));
+
+  const cards = goals.map(g => {
+    const done = g.milestones.filter(m => m.done).length, total = g.milestones.length;
+    const step = input('New milestone');
+    return card(g.title, '',
+      el('p', { class: 'muted' }, g.term + ', ' + g.category + ', ' + (total ? Math.round(done / total * 100) + '%' : 'add a milestone to track progress')),
+      el('progress', { max: total || 1, value: done }),
+      el('ul', {}, g.milestones.map(m => el('li', { class: m.done ? 'done' : '' },
+        el('input', { type: 'checkbox', checked: m.done, 'aria-label': m.name, onchange: () => { m.done = !m.done; commit(); } }), el('span', {}, m.name),
+        el('button', { 'aria-label': 'Delete milestone', onclick: () => { g.milestones.splice(g.milestones.indexOf(m), 1); commit(); } }, '✕')))),
+      el('form', { onsubmit: e => { e.preventDefault(); if (step.value.trim()) { g.milestones.push({ name: step.value.trim(), done: false }); commit(); } } }, step, el('button', {}, 'Add')),
+      el('div', { class: 'row' },
+        el('button', { onclick: () => { const t = (prompt('Rename goal', g.title) || '').trim(); if (t) { g.title = t.slice(0, 100); commit(); } } }, 'Rename'),
+        el('button', { onclick: () => { if (confirm('Delete this goal?')) { goals.splice(goals.indexOf(g), 1); commit(); } } }, 'Delete')));
+  });
+  return [el('header', {}, el('h1', {}, 'Goals')),
+    el('div', { class: 'grid' }, card('New goal', 'full', form), cards.length ? cards : el('p', { class: 'muted full' }, 'No goals yet.'))];
+});
