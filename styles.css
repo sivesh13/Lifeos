@@ -69,3 +69,136 @@ progress{width:70px;accent-color:var(--accent)}input[type=number]{width:100px}
   .focus-actions{flex-wrap:wrap;width:100%}
   .focus-actions button{flex:1 1 auto;max-width:240px;padding-inline:9px}
 }
+
+/* Phase 3B: only Home uses the glass palette and navigation. */
+.glass {
+  --rail:clamp(176px,13vw,236px);
+  --accent:#d7baff; --text:#fff8ed; --muted:#ebe5f3; --line:#ffffff40;
+  --panel:#3c384b; --tint:rgba(174,153,205,.17); --edge:#ffffff42;
+  --film:linear-gradient(135deg,#ffffff12,transparent 62%);
+  --wash:radial-gradient(ellipse at 9% 0%,#725692 0%,transparent 45%),
+    radial-gradient(ellipse at 99% 23%,#41594e,transparent 40%),
+    radial-gradient(ellipse at 87% 105%,#784256,transparent 37%),
+    radial-gradient(ellipse at 42% 94%,#573e35,transparent 31%);
+  padding-left:calc(var(--rail) + 36px);
+  background:var(--bg);isolation:isolate;
+}
+.glass::before{content:"";position:fixed;inset:0;background:var(--wash);z-index:-1;pointer-events:none}
+.glass .green{--panel:#315444;--tint:#36694cac}
+.glass .orange{--panel:#884932;--tint:#a35029a8}
+.glass .pink{--panel:#853650;--tint:#a63963a8}
+[data-theme=light] .glass {
+  --text:#282339;--muted:#50465c;--accent:#594278;--line:#3827463d;--edge:#fffefa;
+  --panel:#fffaf2;--tint:#fffdf9ad;
+  --wash:radial-gradient(ellipse at 12% 0%,#cfbce9,transparent 55%),
+    radial-gradient(ellipse at 97% 30%,#bbdace,transparent 45%),
+    radial-gradient(ellipse at 80% 95%,#f5bdc9,transparent 50%);
+}
+[data-theme=light] .glass .green{--panel:#d5ecd8;--tint:#d3eeded9}
+[data-theme=light] .glass .orange{--panel:#ffe1c5;--tint:#ffe0bfd9}
+[data-theme=light] .glass .pink{--panel:#fad5e2;--tint:#ffd2dfdb}
+.glass main{max-width:1720px;overflow-wrap:anywhere}
+.glass :is(h1,h2,.big){font-family:inherit;font-weight:700;letter-spacing:-.028em}
+.glass h1{font-size:clamp(1.75rem,2.5vw,3rem);line-height:1.16;margin-bottom:6px}
+.glass header{margin-bottom:20px}
+.glass header p{margin-top:4px}
+.glass .grid{grid-template-columns:repeat(12,minmax(0,1fr))}
+.glass :is(.card,nav){
+  background:var(--panel);color:var(--text);border:1px solid var(--edge);
+  box-shadow:inset 0 1px 1px #ffffff18,0 8px 23px #100b241a;
+  border-radius:21px;backdrop-filter:none;
+  transition:transform .19s ease,border-color .19s,box-shadow .19s
+}
+.glass nav{--panel:#373146;--tint:#302944bd}
+[data-theme=light] .glass nav{--panel:#fffaf4;--tint:#fffaf4d9}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass :is(.card,nav){background:var(--film),var(--tint);
+    -webkit-backdrop-filter:blur(var(--blur,16px));backdrop-filter:blur(var(--blur,16px))}
+}
+.glass .card{padding:clamp(16px,1.25vw,24px)}
+.glass .kpi{padding-block:14px;font-weight:550}
+.glass .big{font-size:clamp(1.6rem,2.15vw,2.6rem);line-height:1.16;margin-bottom:4px}
+.glass h2,.glass .focus-caption,.glass .wordmark,.glass nav a,.glass button{display:flex;align-items:center;gap:10px}
+.glass h2{font-size:clamp(1.17rem,1.45vw,1.7rem);line-height:1.25}
+.glass .life-icon{width:1.35em;height:1.35em;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.glass nav{left:20px;top:20px;bottom:20px;transform:none;width:var(--rail);overflow:auto;padding:12px;gap:5px}
+.glass .wordmark{font-size:1.4rem;font-weight:700;padding:18px 10px 25px}
+.glass nav a{font-size:1rem;color:inherit;padding:13px 12px;gap:14px;border-radius:14px;font-weight:550}
+.glass nav a[aria-current],.glass .primary{background:var(--accent);color:var(--on);font-weight:700}
+.glass nav .more{display:none}
+.glass .study-focus{--tint:#ab81e037;--panel:#494058;gap:24px}
+[data-theme=light] .glass .study-focus{--panel:#f4eaff;--tint:#f7edffd9}
+.glass .focus-caption{color:inherit;font-size:1rem;letter-spacing:0;gap:6px}
+.glass .focus-info h2{font-size:clamp(1.35rem,1.9vw,2.3rem);display:block;margin:6px 0}
+.glass .focus-clock{font-size:clamp(3rem,4vw,5rem);font-weight:750;line-height:1.2;padding:0 2.6vw;
+  border-inline:1px solid var(--line);transition:color .25s}
+.glass .finished{color:var(--accent)}
+.glass .focus-control{flex:none}
+.glass .focus-control p:not(:empty){margin-top:6px}
+.glass .focus-actions{gap:12px}
+.glass .focus-actions button{font-size:1.05rem;min-height:52px;padding:10px 20px}
+.glass button,.glass .home-link{justify-content:center;font-weight:600;min-height:42px}
+.glass :is(button,input,select,.home-link){border-radius:12px;transition:transform .16s,background .2s,box-shadow .2s}
+.glass :is(input[type=text],select){background:#16112414;min-width:0}
+.glass input[type=text]{flex:1 1 160px;width:100%}
+.glass input::placeholder{color:var(--muted);opacity:1}
+.glass :focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.glass li{padding:5px 0;min-height:44px}
+.glass li span{min-width:0}
+.glass li button{min-width:40px;padding:4px;border:0}
+.glass input[type=checkbox]{width:22px;height:22px;cursor:pointer;flex:none;accent-color:var(--accent)}
+.glass .priority{border-radius:24px;padding:2px 12px;background:#c5963838;font-weight:600}
+.glass [data-level=High]{background:#e0536a52}
+.glass [data-level=Low]{background:#5cb88147}
+.glass :is(.orange,.pink){display:flex;flex-direction:column;gap:4px}
+.glass .home-link{display:flex;align-items:center;color:inherit;border:1px solid currentColor;text-decoration:none;margin-top:auto}
+.glass .green .home-link{margin-top:16px}
+.glass progress{transform-origin:left;width:32%;max-width:145px;height:12px}
+@media (hover:hover) and (pointer:fine){
+  .glass .card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 10px 26px #12102230}
+  .glass :is(button,.home-link,nav a):hover{box-shadow:inset 0 0 0 2px var(--text)}
+}
+.glass :is(button,a):active{transform:scale(.97)}
+@media(max-width:1220px){
+  .glass .study-focus{flex-direction:column;text-align:center;gap:10px}
+  .glass .focus-caption{justify-content:center}
+  .glass .focus-clock{border:0;padding:0}
+}
+@media(min-width:641px) and (max-width:960px){
+  .glass{--rail:88px;padding-left:108px}
+  .glass nav{left:10px;padding:6px}
+  .glass nav a{font-size:.8rem;flex-direction:column;gap:3px;padding:8px 0}
+  .glass .wordmark{display:none}
+}
+@media(max-width:640px){
+  .glass{padding-left:0;padding-bottom:calc(94px + env(safe-area-inset-bottom));--blur:8px}
+  .glass main{padding:20px 12px}
+  .glass nav{inset:auto 0 0;width:auto;gap:0;border-radius:20px 20px 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));max-height:75vh;--tint:#322c43ed}
+  .glass .wordmark,.glass nav .extra{display:none}
+  .glass nav.open .extra,.glass nav a,.glass nav .more{display:flex;flex-direction:column;justify-content:center;font-size:12px;
+    color:var(--text);font-weight:550;gap:4px;min-height:54px;padding:6px 1px}
+  .glass nav a[aria-current]{background:transparent;color:var(--accent);font-weight:700}
+  .glass nav .life-icon{width:23px;height:23px}
+  .glass .focus-info{text-align:left;width:100%}
+  .glass .focus-caption{justify-content:flex-start}
+  .glass .focus-clock{font-size:clamp(3.5rem,17vw,5rem)}
+  .glass .focus-actions{flex-direction:column;gap:8px}
+  .glass .focus-actions button{width:100%;max-width:none;min-height:48px}
+  .glass .focus-control{align-items:stretch}
+  .glass .kpi{font-size:.89rem;padding:14px}
+  .glass .grid{gap:10px}
+  .glass form input[type=text]{flex-basis:100%}
+  .glass form :is(select,button){flex:1;min-height:44px}
+  .glass li{gap:6px}
+  .glass .priority{padding:2px 7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .glass .card:hover,.glass :is(button,a):active{transform:none}
+}
+@media(forced-colors:none){
+  .glass input[type=checkbox]{appearance:none;display:grid;place-items:center;padding:0;border:2px solid currentColor;border-radius:6px;background:transparent}
+  .glass input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+  .glass input[type=checkbox]:checked::after{content:"";width:5px;height:10px;border:solid var(--on);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+}
+.glass .focus-actions button:not(.primary){border-color:currentColor}
+.glass .focus-actions button.primary:only-child{min-width:140px}

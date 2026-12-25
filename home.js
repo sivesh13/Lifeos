@@ -1,4 +1,4 @@
-function focusCard(day) {
+﻿function focusCard(day) {
   const {el} = UI;
   const f = Store.data.focusTimer;
   const topic = f || Study.focusTopic(day);
@@ -14,24 +14,31 @@ function focusCard(day) {
       if (clock.textContent!==label) clock.textContent=label;
       const hint = seconds ? 'Tap Done to log whole minutes.' : 'Session complete. Tap Done to save.';
       if (status.textContent!==hint) status.textContent=hint;
+      clock.classList.toggle('finished',seconds===0);
       if (seconds) setTimeout(()=>{ if(clock.isConnected) tick(); }, 500);
     }
     tick();
   } else {
     actions.append(
-      el('button', {class:'primary', onclick:()=>Study.startFocus(20,topic)}, 'Start studying'),
+      el('button', {class:'primary', onclick:()=>Study.startFocus(20,topic)}, UI.icon('play'), 'Start studying'),
       el('button', {onclick:()=>Study.startFocus(2,topic)}, 'Just 2 minutes'));
   }
   return el('section', {class:'card full study-focus', 'aria-label':'Study today'},
     el('div', {class:'focus-info'},
-      el('p', {class:'focus-caption'}, 'Today’s focus'),
+      el('p', {class:'focus-caption'}, UI.icon('study'), 'Today’s focus'),
       el('h2', {}, topic?.name ? topic.subject+' — '+topic.name : 'General study'),
       el('p', {class:'muted'}, days+(days===1?' day':' days')+' studied this month')),
     el('div', {class:'focus-control'}, clock, actions, status));
 }
 
 UI.page('home', 'Home', () => {
-  const { el, card } = UI, { settings, tasks, habits, topics } = Store.data, today = Store.today();
+  const { el } = UI, { settings, tasks, habits, topics } = Store.data, today = Store.today();
+  function card(title,cls,...children) {
+    const symbol = {'Upcoming tasks':'habits','Study':'study','Health today':'health'}[title];
+    const section = UI.card(title,cls,...children);
+    if (symbol) section.firstChild.prepend(UI.icon(symbol));
+    return section;
+  }
   const list = tasks.filter(t => t.done ? (t.doneAt || t.date) === today : t.date && t.date <= today);
   const done = list.filter(t => t.done).length;
   const commit = () => { Store.save(); UI.render(); };
@@ -51,8 +58,8 @@ UI.page('home', 'Home', () => {
   const rank = { High: 0, Medium: 1, Low: 2 };
   const items = [...list].sort((a, b) => a.done - b.done || rank[a.priority] - rank[b.priority]).map(t =>
     el('li', { class: t.done ? 'done' : '' },
-      el('input', { type: 'checkbox', checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => { t.done = !t.done; t.doneAt = t.done ? today : ''; commit(); } }),
-      el('span', {}, t.title), el('small', { class: 'muted' }, t.priority),
+      el('input', { type: 'checkbox', 'data-tick':'task:'+t.id, checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => { t.done = !t.done; t.doneAt = t.done ? today : ''; commit(); } }),
+      el('span', {}, t.title), el('small', { class: 'priority', 'data-level':t.priority }, t.priority),
       el('button', { 'aria-label': 'Delete ' + t.title, onclick: () => { if (confirm('Delete "'+t.title+'"?')) { tasks.splice(tasks.indexOf(t), 1); commit(); } } }, '✕')));
 
   const due = habits.filter(h => Habits.due(h, today));
@@ -72,15 +79,16 @@ UI.page('home', 'Home', () => {
       kpi('Best current streak', streak), kpi('Study hours, 7 days', (Study.minutes(today) / 60).toFixed(1)),
       card('Today’s priorities', 'wide', form, items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, 'No tasks yet. Add your first one above.')),
       card('Today’s habits', 'green', due.length ? el('ul', {}, due.map(h => el('li', {},
-        el('input', { type: 'checkbox', checked: !!h.log[today], 'aria-label': h.name, onchange: () => Habits.toggle(h, today) }),
-        el('span', {}, h.name + (h.target ? ' (' + Habits.count(h, Habits.monday(today)) + '/' + h.target + ' this week)' : ''))))) : el('p', {}, el('a', { href: '#habits', style: 'color:#fff' }, habits.length ? 'Nothing scheduled today' : 'Add your first habit'))),
+        el('input', { type: 'checkbox', 'data-tick':'habit:'+h.id, checked: !!h.log[today], 'aria-label': h.name, onchange: () => Habits.toggle(h, today) }),
+        el('span', {}, h.name + (h.target ? ' (' + Habits.count(h, Habits.monday(today)) + '/' + h.target + ' this week)' : ''))))) : el('p', {}, el('a', { href: '#habits', class: 'home-link' }, habits.length ? 'Nothing scheduled today' : 'Add your first habit'))),
       card('Upcoming tasks', '', next.length ? el('ul', {}, next.map(t => el('li', {}, el('span', {}, t.title), el('small', {}, t.date))))
         : el('a', { href: '#tasks', style: 'color:inherit' }, 'Plan a task')), card('Study', 'orange', el('div', { class: 'big' }, topics.filter(t => t.next && t.next <= today).length),
-        el('p', {}, 'revisions due'), el('a', { href: '#study', style: 'color:#fff' }, 'Open Study')),
+        el('p', {}, 'revisions due'), el('a', { href: '#study', class: 'home-link' }, 'Open Study')),
       card('Health today', 'pink', el('p', {}, 'Water: ' + (Store.data.days[today]?.water || 0) + ' glasses'),
-        el('p', {}, 'Sleep: ' + (Store.data.days[today]?.sleep === 0 ? 0 : Store.data.days[today]?.sleep || '–') + ' h'), el('a', { href: '#health', style: 'color:#fff' }, 'Log health')),
+        el('p', {}, 'Sleep: ' + (Store.data.days[today]?.sleep === 0 ? 0 : Store.data.days[today]?.sleep || '–') + ' h'), el('a', { href: '#health', class: 'home-link' }, 'Log health')),
       card('Goals', '', Store.data.goals.length ? el('ul', {}, Store.data.goals.slice(0, 4).map(g => el('li', {}, el('span', {}, g.title),
         el('progress', { max: g.milestones.length || 1, value: g.milestones.filter(m => m.done).length })))) : el('a', { href: '#goals', style: 'color:inherit' }, 'Set a goal')),
       card('Life balance', 'full', Balance.latest() ? Balance.wheel(Balance.latest()[1]) : el('a', { href: '#balance', style: 'color:inherit' }, 'Rate your life areas')))
   ];
 });
+
