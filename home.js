@@ -1,3 +1,35 @@
+function focusCard(day) {
+  const {el} = UI;
+  const f = Store.data.focusTimer;
+  const topic = f || Study.focusTopic(day);
+  const days = Study.daysThisMonth(day);
+  const clock = el('div', {class:'focus-clock', role:'timer', 'aria-label':'Time remaining'}, '20:00');
+  const status = el('p', {class:'muted', role:'status'});
+  const actions = el('div', {class:'focus-actions'});
+  if (f) {
+    actions.append(el('button', {class:'primary', onclick:()=>Study.finishFocus(f.id)}, 'Done'));
+    function tick() {
+      const seconds = Math.ceil(Study.remaining(f)/1000);
+      const label = [Math.floor(seconds/60),seconds%60].map(x=>String(x).padStart(2,'0')).join(':');
+      if (clock.textContent!==label) clock.textContent=label;
+      const hint = seconds ? 'Tap Done to log whole minutes.' : 'Session complete. Tap Done to save.';
+      if (status.textContent!==hint) status.textContent=hint;
+      if (seconds) setTimeout(()=>{ if(clock.isConnected) tick(); }, 500);
+    }
+    tick();
+  } else {
+    actions.append(
+      el('button', {class:'primary', onclick:()=>Study.startFocus(20,topic)}, 'Start studying'),
+      el('button', {onclick:()=>Study.startFocus(2,topic)}, 'Just 2 minutes'));
+  }
+  return el('section', {class:'card full study-focus', 'aria-label':'Study today'},
+    el('div', {class:'focus-info'},
+      el('p', {class:'focus-caption'}, 'Today’s focus'),
+      el('h2', {}, topic?.name ? topic.subject+' — '+topic.name : 'General study'),
+      el('p', {class:'muted'}, days+(days===1?' day':' days')+' studied this month')),
+    el('div', {class:'focus-control'}, clock, actions, status));
+}
+
 UI.page('home', 'Home', () => {
   const { el, card } = UI, { settings, tasks, habits, topics } = Store.data, today = Store.today();
   const list = tasks.filter(t => t.done ? (t.doneAt || t.date) === today : t.date && t.date <= today);
@@ -34,6 +66,7 @@ UI.page('home', 'Home', () => {
       el('p', { class: 'muted' }, new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })),
       el('p', {}, settings.vision || 'Add your vision line in Settings.')),
     el('div', { class: 'grid' },
+      focusCard(today),
       kpi('Completed today', list.length ? Math.round(done / list.length * 100) + '%' : '–'),
       kpi('Tasks done', done + ' of ' + list.length),
       kpi('Best current streak', streak), kpi('Study hours, 7 days', (Study.minutes(today) / 60).toFixed(1)),

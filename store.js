@@ -24,6 +24,13 @@ const Store = (() => {
     const s = d.settings;
     check(optional(s.name,string) && optional(s.vision,string) && optional(s.theme,x=>['dark','light'].includes(x)), 'preferences');
     const out = {...blank(), ...d, settings:{...blank().settings,...s}};
+    if (out.focusTimer !== undefined) {
+      const f = out.focusTimer;
+      check(object(f) && text(f.id) && text(f.subject) && string(f.name) &&
+        string(f.topicId) && [2,20].includes(f.minutes) &&
+        range(f.started,1,253402300799999) && date(f.day) &&
+        Array.isArray(out.sessions) && !out.sessions.some(s=>s?.id===f.id), 'study timer');
+    }
     for (const key of collections) {
       const ids = new Set();
       check(Array.isArray(out[key]), key);

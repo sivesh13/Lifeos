@@ -1,4 +1,41 @@
 const Study = {
+  focusTopic(day) {
+    const topics = Store.data.topics;
+    return topics.filter(t=>t.next && t.next<=day)
+      .sort((a,b)=>a.next.localeCompare(b.next))[0] || topics.find(t=>!t.studied);
+  },
+  daysThisMonth(day) {
+    return new Set(Store.data.sessions.map(s=>s.date)
+      .filter(d=>d.slice(0,7)===day.slice(0,7) && d<=day)).size;
+  },
+  startFocus(minutes, topic) {
+    if (Store.error || Store.data.focusTimer) return;
+    Store.data.focusTimer = {
+      id: Store.id(), started: Date.now(), day: Store.today(), minutes,
+      topicId: topic?.id || '', subject: topic?.subject || 'General study', name: topic?.name || ''
+    };
+    Store.save();
+    UI.render();
+  },
+  remaining(f) {
+    const elapsed = Math.max(0, Date.now()-f.started);
+    return Math.max(0, f.minutes*60000-elapsed);
+  },
+  finishFocus(id) {
+    const data = Store.data, f = data.focusTimer;
+    if (Store.error || !f || f.id!==id) return;
+    const minutes = f.minutes - Math.ceil(this.remaining(f)/60000);
+    if (!minutes && !confirm('Less than a minute elapsed. End without logging time?')) return;
+    if (minutes) {
+      data.sessions.push({id, subject:f.subject, minutes, date:f.day});
+      const topic = data.topics.find(t=>t.id===f.topicId);
+      // Schedule first study only. A timed review does not imply successful recall.
+      if (topic && !topic.studied) this.review(topic,false,f.day);
+    }
+    delete data.focusTimer;
+    Store.save();
+    UI.render();
+  },
   gaps: [1, 3, 7, 14, 30], // days after first study
   minutes(today, subject) {
     const from = Habits.shift(today, -6);
