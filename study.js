@@ -25,7 +25,7 @@ UI.page('study', 'Study', () => {
   const remove = (arr, x) => el('button', { 'aria-label': 'Delete', onclick: () => { if (confirm('Delete this entry?')) { arr.splice(arr.indexOf(x), 1); commit(); } } }, '✕');
 
   const subject = input('Subject', { list: 'subjects' }), name = input('Topic');
-  const addTopic = el('form', { onsubmit: e => {
+  const addTopic = el('form', { 'data-draft': 'topic', onsubmit: e => {
     e.preventDefault();
     if (!subject.value.trim() || !name.value.trim()) return;
     topics.push({ id: Store.id(), subject: subject.value.trim(), name: name.value.trim(), studied: '', step: 0, next: '' });
@@ -34,7 +34,7 @@ UI.page('study', 'Study', () => {
 
   const sSubject = input('Subject', { list: 'subjects' });
   const mins = input('Minutes', { type: 'number', min: 1, max: 720 }), date = input('Date', { type: 'date', value: today, max: today });
-  const log = el('form', { onsubmit: e => {
+  const log = el('form', { 'data-draft': 'session', onsubmit: e => {
     e.preventDefault();
     if (!sSubject.value.trim()) return;
     sessions.push({ id: Store.id(), subject: sSubject.value.trim(), minutes: Number(mins.value), date: date.value });

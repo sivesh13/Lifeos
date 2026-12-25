@@ -1,18 +1,27 @@
 UI.page('settings', 'Settings', () => {
   const { el, card } = UI, s = Store.data.settings;
-  const field = (key, label) => el('input', { type: 'text', value: s[key], placeholder: label, 'aria-label': label, maxlength: 100,
-    onchange: e => { s[key] = e.target.value.trim(); Store.save(); } });
+  const field = (key, label) => el('input', { 'data-field':key, type: 'text', value: s[key], placeholder: label, 'aria-label': label, maxlength: 100,
+    onchange: e => { s[key] = e.target.value.trim(); if (!Store.save()) UI.render(); else e.target.dirty=false; } });
 
-  const file = el('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'Import backup', onchange: async e => {
+  const file = el('input', { 'data-recovery':true, type: 'file', accept: '.json,application/json', 'aria-label': 'Import backup', onchange: async e => {
     try {
-      const obj = JSON.parse(await e.target.files[0].text());
-      if (confirm('Replace all current data with this backup?')) { Store.replace(obj); UI.render(); }
+      const obj = Store.clean(JSON.parse(await e.target.files[0].text()));
+      const missing = ['habits','topics','sessions','workouts','meals','goals','days','balance'].filter(k=>Object.keys(Store.data[k]).length && !Object.keys(obj[k]).length);
+      const note = missing.length ? '\nThis will empty: '+missing.join(', ') : '';
+      if (confirm('Replace all current data with this backup?'+note)) {
+        if (Store.original != null) {
+          exportData('before-import-');
+          if (!confirm('Check Downloads for the before-import backup. Continue only if you have saved it.')) return;
+        }
+        if (Store.replace(obj)) { document.querySelectorAll('[data-field]').forEach(n=>n.dirty=false); alert('Backup restored.'); }
+        UI.render();
+      }
     } catch (err) { alert('Import failed: ' + err.message); }
     e.target.value = '';
   } });
-  const exportData = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(Store.data, null, 2)], { type: 'application/json' }));
-    el('a', { href: url, download: 'life-os-' + Store.today() + '.json' }).click();
+  const exportData = (prefix = "") => {
+    const url = URL.createObjectURL(new Blob([Store.error ? Store.original : JSON.stringify(Store.data, null, 2)], { type: 'application/json' }));
+    el('a', { href: url, download: 'life-os-' + prefix + Store.today() + '.json' }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return [
@@ -21,7 +30,7 @@ UI.page('settings', 'Settings', () => {
       card('Preferences', 'wide', el('div', { class: 'row' }, field('name', 'Your name'), field('vision', 'Your vision line'),
         el('button', { onclick: () => { s.theme = s.theme === 'light' ? 'dark' : 'light'; Store.save(); UI.render(); } },
           s.theme === 'light' ? 'Use dark mode' : 'Use light mode'))),
-      card('Backup', '', el('div', { class: 'row' }, el('button', { class: 'primary', disabled: !!Store.error, onclick: exportData }, 'Export backup'), file)),
-      card('Reset', 'full', el('button', { onclick: () => { if (confirm('Delete all Life OS data in this browser?')) { Store.reset(); UI.render(); } } }, 'Reset all data')))
+      card('Backup', '', el('div', { class: 'row' }, el('button', { class: 'primary', 'data-recovery':true, disabled: Store.original == null && !!Store.error, onclick: ()=>exportData() }, 'Export backup'), file)),
+      card('Reset', 'full', el('button', { 'data-recovery':true, onclick: () => { if (confirm('Delete all Life OS data in this browser?')) { Store.reset(); UI.render(); } } }, 'Reset all data')))
   ];
 });

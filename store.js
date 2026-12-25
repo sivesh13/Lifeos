@@ -1,44 +1,128 @@
 const Store = (() => {
   const KEY = 'lifeos:v1';
   const blank = () => ({ version: 1, settings: { name: '', vision: '', theme: 'dark' }, tasks: [], habits: [], topics: [], sessions: [], days: {}, workouts: [], meals: [], goals: [], balance: {} });
-  let data = blank(), error = '';
-
+  let data, error, warning = '', raw, snapshot;
+  const collections = ['tasks','habits','topics','sessions','workouts','meals','goals'];
+  const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const string = x => typeof x === 'string';
+  const text = x => string(x) && x.trim().length > 0;
+  const range = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+  const optional = (x, fn) => x === undefined || fn(x);
+  const bool = x => typeof x === 'boolean';
+  function today(d = new Date()) {
+    return [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n => String(n).padStart(2,'0')).join('-');
+  }
+  function date(x) {
+    return string(x) && /^[1-9]\d{3}-\d\d-\d\d$/.test(x) && today(new Date(x+'T12:00:00')) === x;
+  }
+  const maybeDate = x => x === '' || x === undefined || date(x);
+  function check(ok, where) {
+    if (!ok) throw Error('Invalid Life OS data: ' + where);
+  }
   function clean(d) {
-    if (!d || d.version !== 1 || !Array.isArray(d.tasks) || typeof d.settings !== 'object' || !d.settings ||
-        !d.tasks.every(t => t && typeof t.title === 'string' && typeof t.id === 'string' && (t.date === undefined || typeof t.date === 'string')))
-      throw new Error('Not a valid Life OS backup');
-    if (d.habits !== undefined && !(Array.isArray(d.habits) && d.habits.every(h => h && typeof h.id === 'string' && typeof h.name === 'string' &&
-        typeof h.created === 'string' && h.log && typeof h.log === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(h.created) && (h.days === undefined || Array.isArray(h.days)))))
-      throw new Error('Habit data in this file is damaged');
-    const rows = (list, keys) => list === undefined || (Array.isArray(list) && list.every(x => x && keys.every(k => typeof x[k] === 'string')));
-    if (!rows(d.topics, ['id', 'subject', 'name']) || !rows(d.sessions, ['id', 'subject', 'date']))
-      throw new Error('Study data in this file is damaged');
-    if (!rows(d.workouts, ['id', 'date', 'type']) || !rows(d.meals, ['id', 'date', 'text']) || !rows(d.goals, ['id', 'title']) ||
-        !(d.goals || []).every(g => Array.isArray(g.milestones)) || (d.days !== undefined && (!d.days || typeof d.days !== 'object' || !Object.values(d.days).every(Boolean))))
-      throw new Error('Health or goal data in this file is damaged');
-    if (d.balance !== undefined && (!d.balance || typeof d.balance !== 'object' || !Object.values(d.balance).every(Boolean)))
-      throw new Error('Life balance data in this file is damaged');
-    return { ...blank(), ...d, settings: { ...blank().settings, ...d.settings } };
+    check(object(d) && d.version === 1 && object(d.settings) && Array.isArray(d.tasks), 'version, settings or tasks');
+    const s = d.settings;
+    check(optional(s.name,string) && optional(s.vision,string) && optional(s.theme,x=>['dark','light'].includes(x)), 'preferences');
+    const out = {...blank(), ...d, settings:{...blank().settings,...s}};
+    for (const key of collections) {
+      const ids = new Set();
+      check(Array.isArray(out[key]), key);
+      out[key].forEach((r,i) => {
+        const label = key + ' row ' + (i+1);
+        check(object(r) && text(r.id) && !ids.has(r.id), label+' (missing or duplicate ID)');
+        ids.add(r.id);
+        switch(key) {
+          case 'tasks':
+            check(text(r.title) && maybeDate(r.date) && maybeDate(r.doneAt) && optional(r.done,bool) &&
+              optional(r.category,string) && optional(r.priority,x=>['High','Medium','Low'].includes(x)),label);
+            break;
+          case 'habits':
+            check(text(r.name) && optional(r.category,string) && date(r.created) && object(r.log) &&
+              Object.entries(r.log).every(([k,v])=>date(k) && bool(v)) &&
+              optional(r.target,x=>range(x,0,7)) && optional(r.days,a=>Array.isArray(a) && a.length &&
+                new Set(a).size===a.length && a.every(x=>range(x,0,6))),label);
+            break;
+          case 'topics':
+            check(text(r.subject) && text(r.name) && maybeDate(r.studied) && maybeDate(r.next) &&
+              (r.studied ? (r.next ? r.next>r.studied && range(r.step,0,4) : r.step===5) : !r.next && !r.step),label);
+            break;
+          case 'sessions':
+            check(text(r.subject) && date(r.date) && range(r.minutes,1,720),label+' (subject, date or minutes)');
+            break;
+          case 'workouts':
+            check(text(r.type) && date(r.date) && range(r.minutes,1,600),label);
+            break;
+          case 'meals':
+            check(text(r.text) && date(r.date) && optional(r.meal,string),label);
+            break;
+          case 'goals':
+            check(text(r.title) && optional(r.category,string) && optional(r.term,string) &&
+              Array.isArray(r.milestones) && r.milestones.every(m=>object(m) && text(m.name) && bool(m.done)),label);
+        }
+      });
+    }
+    check(object(out.days) && object(out.balance),'daily logs');
+    for (const [k,r] of Object.entries(out.days)) {
+      check(date(k) && object(r) && optional(r.note,string) &&
+        optional(r.water,x=>range(x,0,Number.MAX_SAFE_INTEGER)) &&
+        optional(r.sleep,x=>x==='' || (Number.isFinite(x) && range(x*4,0,96))) &&
+        optional(r.energy,x=>x==='' || range(x,1,10)) &&
+        optional(r.recovery,x=>x==='' || range(x,1,5)), 'health on '+k);
+    }
+    for (const [k,r] of Object.entries(out.balance)) {
+      check(date(k) && object(r) && Object.keys(r).every(c=>['Health','Study','Fitness','Growth','Relationships','Recreation'].includes(c)) && Object.values(r).some(Boolean) &&
+        Object.values(r).every(x=>range(x,0,10)), 'ratings on '+k);
+    }
+    return out;
   }
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) data = clean(JSON.parse(raw));
-  } catch (e) {
-    error = 'Saved data could not be read. Saving is paused so nothing gets overwritten. Import a backup or reset in Settings.';
+  function read() {
+    error = warning = '';
+    raw = undefined;
+    try {
+      raw = localStorage.getItem(KEY);
+      data = raw === null ? blank() : clean(JSON.parse(raw));
+    } catch (e) {
+      data = blank();
+      error = 'Saving paused. '+(raw === undefined ? 'Browser storage is unavailable.' :
+        'Saved data could not be loaded. Export the original in Settings before restoring a backup. '+e.message);
+    }
+    snapshot = JSON.stringify(data);
   }
+  read();
   function write(next) {
-    try { localStorage.setItem(KEY, JSON.stringify(next)); return true; }
-    catch (e) { alert('Could not save. Browser storage may be full or blocked.'); return false; }
+    try {
+      const encoded = JSON.stringify(clean(next));
+      if (raw === undefined || localStorage.getItem(KEY) !== raw)
+        throw Error('Storage changed or is unavailable. Check the other tab before retrying.');
+      localStorage.setItem(KEY, encoded);
+      raw = snapshot = encoded;
+      data = next;
+      error = warning = '';
+      return true;
+    } catch(e) {
+      data = JSON.parse(snapshot);
+      warning = 'Change not saved. '+e.message+' Check storage space or permissions and retry.';
+      return false;
+    }
   }
   return {
-    get data() { return data; },
-    get error() { return error; },
-    save() { if (!error) write(data); },
-    replace(obj) { const next = clean(obj); if (write(next)) { data = next; error = ''; } },
-    reset() { this.replace(blank()); },
-    today(d = new Date()) {
-      return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    get data(){ return data; },
+    get error(){ return error; },
+    get warning(){ return warning; },
+    get original(){ return raw; },
+    get key(){ return KEY; },
+    read, today, clean,
+    save(){
+      if (error) { data = JSON.parse(snapshot); return false; }
+      return write(data);
     },
-    id: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+    replace(obj){ return write(clean(obj)); },
+    reset(){ return write(blank()); },
+    id(){
+      let id;
+      do { id = Date.now().toString(36) + Math.random().toString(36).slice(2,9); }
+      while (collections.some(k=>data[k].some(r=>r.id===id)));
+      return id;
+    }
   };
 })();

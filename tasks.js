@@ -12,12 +12,12 @@
     category.value = (old && old.category) || 'General';
     const date = el('input', { type: 'date', 'aria-label': 'Deadline', value: old ? old.date || '' : '' });
     const commit = () => { Store.save(); UI.render(); };
-    const form = el('form', { onsubmit: e => {
+    const form = el('form', { 'data-draft': 'task:'+ (old ? old.id : ''), onsubmit: e => {
       e.preventDefault();
       if (!title.value.trim() || Store.error) return;
       const values = { title: title.value.trim(), priority: priority.value, category: category.value, date: date.value };
       if (old) Object.assign(old, values); else tasks.push({ id: Store.id(), done: false, ...values });
-      editing = ''; commit();
+      if (Store.save()) editing = ''; UI.render();
     } }, title, priority, category, date, el('button', { class: 'primary' }, old ? 'Save changes' : 'Add task'),
       old ? el('button', { type: 'button', onclick: () => { editing = ''; UI.render(); } }, 'Cancel') : []);
 

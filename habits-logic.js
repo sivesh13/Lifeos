@@ -17,7 +17,7 @@ const Habits = {
     const from = this.start(h), out = [];
     for (let m = this.monday(from); m <= today; m = this.shift(m, 7)) {
       const open = Math.round((this.date(this.shift(m, 6)) - this.date(from > m ? from : m)) / 864e5) + 1;
-      out.push({ n: this.count(h, m), need: Math.min(h.target, open), met: this.count(h, m) >= h.target, now: this.shift(m, 6) >= today });
+      out.push({ n: this.count(h, m), need: Math.min(h.target, open), met: this.count(h, m) >= Math.min(h.target, open), now: this.shift(m, 6) >= today });
     }
     return out;
   },

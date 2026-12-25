@@ -31,7 +31,7 @@ UI.page('balance', 'Balance', () => {
     if (Store.error) return;
     const r = Object.fromEntries(Habits.categories.map((c, i) => [c, Number(picks[i].value)]));
     if (!Object.values(r).some(Boolean)) return alert('Rate at least one area.');
-    Store.data.balance[today] = r; Store.save(); UI.render();
+    Store.data.balance[today] = r; if (Store.save()) picks.forEach(n=>n.dirty=false); UI.render();
   } }, 'Save today’s ratings');
   const history = Object.keys(Store.data.balance).sort().reverse().slice(0, 8).map(k => {
     const v = Object.values(Store.data.balance[k]).filter(Boolean);

@@ -13,7 +13,7 @@
       el('option', { value: 0 }, 'On chosen days'), [1, 2, 3, 4, 5, 6].map(n => el('option', { value: n }, 'Any ' + n + (n > 1 ? ' days' : ' day') + ' a week')));
     repeat.value = (old && old.target) || 0;
     weekdays.hidden = repeat.value !== '0';
-    const form = el('form', { onsubmit: e => {
+    const form = el('form', { 'data-draft': 'habit:'+ (old ? old.id : ''), onsubmit: e => {
       e.preventDefault();
       const value = name.value.trim();
       if (!value || Store.error) return;
@@ -23,7 +23,7 @@
       if (!target && !chosen.length) return alert('Choose at least one day.');
       if (old) Object.assign(old, { name: value, category: cat.value, days: target ? undefined : chosen, target });
       else habits.push({ id: Store.id(), name: value, category: cat.value, days: target ? undefined : chosen, target, created: today, log: {} });
-      editing = ''; Store.save(); UI.render();
+      if (Store.save()) editing = ''; UI.render();
     } }, name, cat, repeat, weekdays, el('button', { class: 'primary' }, old ? 'Save changes' : 'Add habit'),
       old ? el('button', { type: 'button', onclick: () => { editing = ''; UI.render(); } }, 'Cancel') : []);
 
@@ -43,7 +43,7 @@
       el('td', {}, Habits.current(h, today) + (h.target ? ' wk' : '')), el('td', {}, Habits.longest(h) + (h.target ? ' wk' : '')), el('td', {}, Habits.percent(h, today) + '%'),
       el('td', { class: 'acts' },
         el('button', { onclick: () => { editing = h.id; UI.render(); scrollTo(0, 0); } }, 'Edit'),
-        el('button', { onclick: () => { if (confirm('Delete "' + h.name + '" and its history?')) { habits.splice(habits.indexOf(h), 1); editing = ''; Store.save(); UI.render(); } } }, 'Delete'))));
+        el('button', { onclick: () => { if (confirm('Delete "' + h.name + '" and its history?')) { habits.splice(habits.indexOf(h), 1); if (Store.save()) editing = ''; UI.render(); } } }, 'Delete'))));
     const table = el('div', { class: 'scroll' }, el('table', {},
       el('thead', {}, el('tr', {}, el('th', {}, 'Habit'), days.map(d => el('th', {}, short(d, { weekday: 'narrow' }), el('small', {}, Number(d.slice(8))))),
         ['Streak', 'Best', 'Done', ''].map(t => el('th', {}, t)))),
@@ -58,7 +58,7 @@
     const cells = Array.from({ length: (first.getDay() + 6) % 7 }, () => el('span'));
     for (let i = 1; i <= length; i++) {
       const key = Store.today(new Date(first.getFullYear(), first.getMonth(), i, 12));
-      const due = shown.filter(h => h.target ? h.log[key] : Habits.due(h, key));
+      const due = shown.filter(h => key >= Habits.start(h) && key <= today && (h.target ? h.log[key] : Habits.due(h,key)));
       const n = due.filter(h => h.log[key]).length, ratio = due.length ? n / due.length : 0;
       cells.push(el('span', { class: 'day' + (ratio === 1 ? ' all' : ratio ? ' some' : '') + (key === today ? ' now' : ''), title: n + ' of ' + due.length + ' done' }, i));
     }

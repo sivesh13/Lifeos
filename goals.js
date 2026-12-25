@@ -4,7 +4,7 @@ UI.page('goals', 'Goals', () => {
   const input = label => el('input', { type: 'text', 'aria-label': label, placeholder: label, required: true, maxlength: 100 });
   const select = (label, list) => el('select', { 'aria-label': label }, list.map(v => el('option', {}, v)));
   const title = input('Goal'), term = select('Term', ['Short-term', 'Long-term']), category = select('Category', Habits.categories);
-  const form = el('form', { onsubmit: e => {
+  const form = el('form', { 'data-draft': 'goal', onsubmit: e => {
     e.preventDefault();
     if (!title.value.trim()) return;
     goals.push({ id: Store.id(), title: title.value.trim(), term: term.value, category: category.value, milestones: [] });
@@ -19,8 +19,8 @@ UI.page('goals', 'Goals', () => {
       el('progress', { max: total || 1, value: done }),
       el('ul', {}, g.milestones.map(m => el('li', { class: m.done ? 'done' : '' },
         el('input', { type: 'checkbox', checked: m.done, 'aria-label': m.name, onchange: () => { m.done = !m.done; commit(); } }), el('span', {}, m.name),
-        el('button', { 'aria-label': 'Delete milestone', onclick: () => { g.milestones.splice(g.milestones.indexOf(m), 1); commit(); } }, '✕')))),
-      el('form', { onsubmit: e => { e.preventDefault(); if (step.value.trim()) { g.milestones.push({ name: step.value.trim(), done: false }); commit(); } } }, step, el('button', {}, 'Add')),
+        el('button', { 'aria-label': 'Delete milestone', onclick: () => { if (!confirm('Delete this milestone?')) return; g.milestones.splice(g.milestones.indexOf(m), 1); commit(); } }, '✕')))),
+      el('form', { 'data-draft': 'step:'+g.id, onsubmit: e => { e.preventDefault(); if (step.value.trim()) { g.milestones.push({ name: step.value.trim(), done: false }); commit(); } } }, step, el('button', {}, 'Add')),
       el('div', { class: 'row' },
         el('button', { onclick: () => { const t = (prompt('Rename goal', g.title) || '').trim(); if (t) { g.title = t.slice(0, 100); commit(); } } }, 'Rename'),
         el('button', { onclick: () => { if (confirm('Delete this goal?')) { goals.splice(goals.indexOf(g), 1); commit(); } } }, 'Delete')));

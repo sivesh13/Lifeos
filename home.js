@@ -9,7 +9,7 @@ UI.page('home', 'Home', () => {
   const title = el('input', { type: 'text', placeholder: 'Add a task for today', 'aria-label': 'New task', required: true, maxlength: 120 });
   const priority = el('select', { 'aria-label': 'Priority' }, ['High', 'Medium', 'Low'].map(p => el('option', {}, p)));
   priority.value = 'Medium';
-  const form = el('form', { onsubmit: e => {
+  const form = el('form', { 'data-draft': 'home', onsubmit: e => {
     e.preventDefault();
     if (!title.value.trim() || Store.error) return;
     tasks.push({ id: Store.id(), title: title.value.trim(), priority: priority.value, date: today, done: false });
@@ -21,7 +21,7 @@ UI.page('home', 'Home', () => {
     el('li', { class: t.done ? 'done' : '' },
       el('input', { type: 'checkbox', checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => { t.done = !t.done; t.doneAt = t.done ? today : ''; commit(); } }),
       el('span', {}, t.title), el('small', { class: 'muted' }, t.priority),
-      el('button', { 'aria-label': 'Delete ' + t.title, onclick: () => { tasks.splice(tasks.indexOf(t), 1); commit(); } }, '✕')));
+      el('button', { 'aria-label': 'Delete ' + t.title, onclick: () => { if (confirm('Delete "'+t.title+'"?')) { tasks.splice(tasks.indexOf(t), 1); commit(); } } }, '✕')));
 
   const due = habits.filter(h => Habits.due(h, today));
   const next = tasks.filter(t => !t.done && t.date > today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
@@ -45,7 +45,7 @@ UI.page('home', 'Home', () => {
         : el('a', { href: '#tasks', style: 'color:inherit' }, 'Plan a task')), card('Study', 'orange', el('div', { class: 'big' }, topics.filter(t => t.next && t.next <= today).length),
         el('p', {}, 'revisions due'), el('a', { href: '#study', style: 'color:#fff' }, 'Open Study')),
       card('Health today', 'pink', el('p', {}, 'Water: ' + (Store.data.days[today]?.water || 0) + ' glasses'),
-        el('p', {}, 'Sleep: ' + (Store.data.days[today]?.sleep || '–') + ' h'), el('a', { href: '#health', style: 'color:#fff' }, 'Log health')),
+        el('p', {}, 'Sleep: ' + (Store.data.days[today]?.sleep === 0 ? 0 : Store.data.days[today]?.sleep || '–') + ' h'), el('a', { href: '#health', style: 'color:#fff' }, 'Log health')),
       card('Goals', '', Store.data.goals.length ? el('ul', {}, Store.data.goals.slice(0, 4).map(g => el('li', {}, el('span', {}, g.title),
         el('progress', { max: g.milestones.length || 1, value: g.milestones.filter(m => m.done).length })))) : el('a', { href: '#goals', style: 'color:inherit' }, 'Set a goal')),
       card('Life balance', 'full', Balance.latest() ? Balance.wheel(Balance.latest()[1]) : el('a', { href: '#balance', style: 'color:inherit' }, 'Rate your life areas')))
