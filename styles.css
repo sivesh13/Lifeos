@@ -781,3 +781,127 @@ body.glass{
  .glass .grid>.ring-card,.glass .grid>.weekly-activity{grid-column:span 6}
 }
 .glass .week-plot button.week-day{grid-template-columns:minmax(0,1fr)}.glass .week-day .week-track i{display:block;flex:none;width:100%;max-width:none}
+
+.glass .recent-card{--panel:#342e49;--tint:#6a568038;min-width:0}
+[data-theme=light] .glass .recent-card{--panel:#f1eaff;--tint:#f3ecffcb;color:#292439}
+.glass .recent-card ul{margin:0;padding:0;list-style:none}
+.glass .recent-card .recent-item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 0;margin:0;border:0}
+.glass .recent-card .recent-item+.recent-item{border-top:1px solid var(--edge)}
+.recent-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:14px;color:#212237}
+.recent-study .recent-icon{background:#bde3ff}
+.recent-tasks .recent-icon{background:#e1caff}
+.recent-habits .recent-icon{background:#b8e7c7}
+.glass .recent-icon svg{width:22px;height:22px;margin:0}
+.recent-copy{display:grid;gap:4px;overflow-wrap:anywhere}
+.glass .recent-card :is(small,time){color:inherit;font-size:.88rem;opacity:.9}
+@media(max-width:480px){
+ .glass .recent-card .recent-item{grid-template-columns:40px minmax(0,1fr);gap:4px 10px}
+ .recent-icon{grid-row:1/3}
+ .recent-item time{grid-column:2}
+}
+
+/* Home only: dusk glass and compact dashboard */
+body.glass[data-screen=home]{--edge:#eee8ff50;--blur:12px}
+[data-theme=dark] body.glass[data-screen=home]{
+ --wash:radial-gradient(ellipse at 3% 0%,#556987,transparent 53%),radial-gradient(ellipse at 92% 42%,#633c62,transparent 58%),linear-gradient(142deg,#353955,#211d3b 64%,#1b162d);
+ --tint:#b9aed61b
+}
+[data-theme=light] body.glass[data-screen=home]{--edge:#ffffffbd}
+[data-screen=home] .hero-flower{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ [data-screen=home] .hero-flower{transition:transform 280ms ease-out,opacity 230ms}
+}
+[data-screen=home] .grid{gap:12px}
+[data-screen=home] .grid>.card{padding:16px;min-width:0}
+[data-screen=home] .forest-card .orchard{max-width:285px}
+[data-screen=home] .breath-art{width:min(100%,162px)}
+[data-screen=home] .water-card .water-art{width:116px}
+[data-screen=home] .water-card{gap:6px}
+[data-screen=home] .mini-beds{grid-template-columns:repeat(auto-fit,minmax(min(100%,177px),1fr));gap:7px}
+[data-screen=home] .mini-plant{grid-template-columns:32px minmax(0,1fr) 40px;padding:3px 7px}
+[data-screen=home] .mini-plant .botanical{width:40px;height:54px}
+[data-screen=home] .recent-card .recent-item{padding-block:8px}
+[data-screen=home] .ring-chart{width:min(100%,210px)}
+[data-screen=home] .ring-layout{gap:22px}
+[data-screen=home] .ring-key{width:min(100%,238px)}
+[data-screen=home] .week-track{height:145px}
+[data-screen=home] .heat-card{--cell:26px}
+@media(min-width:641px){
+ body[data-screen=home] nav{border-radius:52px;padding:8px;gap:3px;box-shadow:inset 0 1px #ffffff20,0 12px 32px #170f2b38}
+ [data-screen=home] nav a{border-radius:24px;padding:clamp(7px,1.1vh,13px) 0}
+ [data-screen=home] .twilight{gap:12px;margin-bottom:12px}
+ [data-screen=home] .greeting{padding:24px;min-height:172px}
+ [data-screen=home] .greeting h1{font-size:clamp(2rem,3vw,3.6rem)}
+ [data-screen=home] .status-stack{gap:7px;grid-template-rows:auto auto auto}
+ [data-screen=home] .status-stack .card{padding:6px 16px}
+ [data-screen=home] .vision{font-size:clamp(1.25rem,1.5vw,1.75rem)}
+ [data-screen=home] .grid>.kpi{padding:11px 13px;gap:10px}
+}
+@media(min-width:1201px){
+ [data-screen=home] .grid>.study-focus{grid-column:span 7;gap:12px}
+ [data-screen=home] .grid>.energy-card{grid-column:span 5}
+ [data-screen=home] .focus-control{gap:12px}
+ [data-screen=home] .focus-actions{min-width:175px;gap:8px}
+ [data-screen=home] .focus-actions button{padding:9px 12px;font-size:1rem}
+ [data-screen=home] .focus-clock{font-size:clamp(2.75rem,3.6vw,4.5rem);padding:0}
+ [data-screen=home] .focus-info h2{font-size:clamp(1.4rem,1.65vw,2rem)}
+ [data-screen=home] .grid>.day-plan{grid-area:3/1/4/7}
+ [data-screen=home] .grid>.mini-garden{grid-area:4/1/5/7}
+ [data-screen=home] .grid>.forest-card{grid-area:3/7/5/10}
+ [data-screen=home] .grid>.breath-card{grid-area:3/10/5/13}
+ [data-screen=home] .grid>:is(.later-list,.orange,.water-card,.goal-list){grid-column:span 3}
+ [data-screen=home] .grid>:is(.countdown-card,.recent-card){grid-column:span 6}
+ [data-screen=home] .grid>.ring-card{grid-column:span 7}
+ [data-screen=home] .grid>.weekly-activity{grid-column:span 5}
+ [data-screen=home] .mini-beds{max-height:285px;overflow-y:auto;padding:4px;scrollbar-width:thin}
+}
+@media(min-width:641px) and (max-width:1200px){
+ [data-screen=home] .grid>:is(.day-plan,.mini-garden,.forest-card,.breath-card,.later-list,.orange,.water-card,.goal-list,.countdown-card,.recent-card){grid-column:span 6}
+}
+@media(max-width:640px){
+ body[data-screen=home]{--blur:7px}
+ [data-screen=home] .twilight{margin-bottom:9px}
+ [data-screen=home] .greeting{min-height:128px;padding:16px 14px}
+ [data-screen=home] .grid{gap:9px}
+ [data-screen=home] .grid>.card{padding:13px}
+ [data-screen=home] .grid>.kpi{padding:9px;gap:7px}
+ [data-screen=home] .focus-clock{font-size:3rem}
+ [data-screen=home] .focus-actions{flex-direction:row;flex-wrap:wrap;gap:6px;min-width:0}
+ [data-screen=home] .focus-actions button{min-height:46px;width:auto;flex:1 1 auto;padding-inline:7px;font-size:.94rem}
+ [data-screen=home] .grid>.study-focus{gap:5px}
+ [data-screen=home] .focus-control{gap:6px}
+ [data-screen=home] .grid>:is(.later-list,.orange){grid-column:span 6}
+ [data-screen=home] .forest-card .orchard{max-width:232px}
+ [data-screen=home] .forest-card,[data-screen=home] .breath-card{gap:6px}
+ [data-screen=home] .mini-beds{grid-template-columns:1fr}
+ [data-screen=home] .ring-layout{gap:14px;margin-bottom:0}
+ [data-screen=home] .ring-chart{width:min(100%,180px)}
+ [data-screen=home] .ring-key{gap:9px;width:100%}
+ [data-screen=home] .heat-card{--cell:32px}
+}
+@media(max-width:375px){[data-screen=home] .grid>:is(.later-list,.orange){grid-column:1/-1}}
+
+body.glass[data-screen=home] .greeting h1:focus{outline:none}
+body.glass[data-screen=home] .greeting h1:focus-visible{text-decoration:underline;text-decoration-color:#ffebcd77;text-decoration-thickness:2px;text-underline-offset:.14em}
+@media(min-width:641px){
+ body.glass[data-screen=home] nav{border-radius:50px;background-clip:padding-box;border:1px solid var(--edge)}
+ body.glass[data-screen=home] nav a{border-radius:23px}
+}
+@media(min-width:1201px){
+ [data-screen=home] .grid>.later-list{grid-area:5/1/6/3}
+ [data-screen=home] .grid>.orange{grid-area:5/3/6/5}
+ [data-screen=home] .grid>.goal-list{grid-area:5/5/6/7}
+ [data-screen=home] .grid>.water-card{grid-area:5/7/7/10}
+ [data-screen=home] .grid>.recent-card{grid-area:5/10/7/13}
+ [data-screen=home] .grid>.countdown-card{grid-area:6/1/7/7}
+ [data-screen=home] .grid>:is(.later-list,.orange,.goal-list) h2{font-size:clamp(1.25rem,1.45vw,1.65rem);line-height:1.12}
+ [data-screen=home] .grid>.recent-card .recent-item{grid-template-columns:36px minmax(0,1fr) auto;gap:9px}
+ [data-screen=home] .recent-icon{width:36px;height:36px}
+ [data-screen=home] .grid>.day-plan ul{max-height:190px;overflow-y:auto;scrollbar-width:thin}
+ [data-screen=home] .heat-card{--cell:clamp(24px,calc(2.63vw - 11px),41px)}
+}
+@media(min-width:1201px) and (max-width:1500px){
+ [data-screen=home] .grid>.recent-card .recent-item{grid-template-columns:36px minmax(0,1fr);gap:2px 9px}
+ [data-screen=home] .recent-icon{grid-row:1/3}
+ [data-screen=home] .recent-item time{grid-column:2}
+}

@@ -49,7 +49,9 @@ function landscape(){
       path('M0 -5Q-6 -16 -4 -30M1 -4L4 -29','none',{stroke:'#fae0ca',opacity:.45})));
     bloom.append(svg('ellipse',{rx:9,ry:8,fill:'#c68043'}));
     for(let i=0;i<23;i++) bloom.append(svg('circle',{cx:Math.sin(i*2.4)*Math.sqrt(i)*1.9,cy:Math.cos(i*2.4)*Math.sqrt(i)*1.9,r:1.25,fill:i%3?'#ffdd84':'#fff0bf'}));
-    bouquet.append(bloom);
+    const petal=group('scale(1)',bloom);
+    petal.setAttribute('class','hero-flower');
+    bouquet.append(petal);
   }
   flower(304,53,.82,-25,352);flower(210,113,1.04,-16,298);
   flower(327,161,.65,12,313);flower(148,202,.48,18,214);
@@ -279,6 +281,44 @@ function countdownCard(today){
   }else summary.append(el('p',{},events.length?'No upcoming events.':'Add a date to count down to.'));
   return el('section',{class:'card wide countdown-card'},el('h2',{},'Countdown'),summary,form,events.length?list:[]);
 }
+function recentActivity(today){
+  const {el}=UI,{habits,tasks,sessions}=Store.data;
+  const yesterday=Habits.shift(today,-1), days=new Map();
+  function add(date,type,title,description){
+    if(!date||date>today)return;
+    if(!days.has(date))days.set(date,{study:[],tasks:[],habits:[]});
+    const bucket=days.get(date)[type];
+    if(bucket.length<5)bucket.push({type,title,description});
+  }
+  for(let i=sessions.length-1;i>=0;i--){
+    const s=sessions[i];
+    add(s.date,'study',s.subject,'Study · '+s.minutes+' min');
+  }
+  for(const task of tasks)if(task.done)add(task.doneAt,'tasks',task.title,'Task completed');
+  for(const habit of habits)for(const date of Object.keys(habit.log)){
+    if(habit.log[date])add(date,'habits',habit.name,'Habit completed');
+  }
+  // Dates have no time of day. Rotate through categories within tied dates.
+  const entries=[];
+  for(const date of [...days.keys()].sort().reverse()){
+    const label=date===today?'Today':date===yesterday?'Yesterday':
+      Habits.date(date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    const groups=Object.values(days.get(date));
+    for(let i=0;i<5&&entries.length<5;i++){
+      for(const group of groups){
+        if(!group[i]||entries.length===5)continue;
+        const {type,title,description}=group[i];
+        entries.push(el('li',{class:'recent-item recent-'+type},
+          el('div',{class:'recent-icon','aria-hidden':true},UI.icon(type==='habits'?'sprout':type)),
+          el('div',{class:'recent-copy'},el('strong',{},title),el('small',{},description)),
+          el('time',{datetime:date},label)));
+      }
+    }
+    if(entries.length===5)break;
+  }
+  return el('section',{class:'card full recent-card'},el('h2',{},'Recent activity'),
+    entries.length?el('ul',{},entries):el('p',{},'Complete a habit or task, or log a study session to see it here.'));
+}
 function weeklyActivity(habits,today){
   const {el}=UI;
   const days=Array.from({length:7},(_,i)=>{
@@ -340,7 +380,7 @@ function consistencyCard(habits,today){
     const cell=el('button',{type:'button',class:'heat-cell tone-'+Math.min(count,4),
       title:label,'aria-label':label,'aria-current':day===today?'date':false,tabindex:-1,
       onfocus:()=>select(cell),onclick:()=>select(cell),
-      onpointerenter:e=>{if(e.pointerType==='mouse')info.textContent=label;},
+      onpointerenter:e=>{if(e.pointerType==='mouse')info.textContent=cell.title;},
       onpointerleave:()=>{info.textContent=active.getAttribute('aria-label');},
       onkeydown:e=>{
         const dest={ArrowLeft:i-7,ArrowRight:i+7,ArrowUp:i-1,ArrowDown:i+1,Home:0,End:cells.length-1}[e.key];
@@ -354,7 +394,9 @@ function consistencyCard(habits,today){
     grid.append(cell);
   }
   select(cells[cells.length-1]);
-  requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollLeft=panel.scrollWidth;});
+  const previous=document.querySelector('.heat-window');
+  const left=previous&&previous.scrollLeft+previous.clientWidth<previous.scrollWidth-2?previous.scrollLeft:null;
+  requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollLeft=left??panel.scrollWidth;});
   const legend=el('div',{class:'heat-legend','aria-label':'Daily habit completions'},[0,1,2,3,4].map(n=>
     el('span',{},el('i',{class:'tone-'+n,'aria-hidden':true}),n===4?'4+':String(n))));
   return el('section',{class:'card full heat-card','aria-label':'Habit consistency'},
@@ -505,6 +547,23 @@ function forestCard(habits,day){
     el('progress',{max:step,value:progress,'aria-label':'XP toward next forest level'}),
     el('div',{class:'forest-line'},el('span',{},progress+' / '+step+' XP'),el('strong',{},today+' XP today')));
 }
+function growHero(art,due,day){
+  const fraction=due.length?due.filter(h=>h.log[day]).length/due.length:0;
+  art.querySelectorAll('.hero-flower').forEach((node,i)=>{
+    const scale=.38+.62*Math.max(0,Math.min(1,fraction*4-i));
+    node.style.transform='scale('+scale+')';
+    node.style.opacity=.42+.58*scale;
+  });
+  return art;
+}
+function bestStreak(habits,today){
+  const best = [null,null];
+  for (const h of habits) {
+    const i = h.target ? 1 : 0;
+    best[i]=Math.max(best[i] || 0,Habits.current(h,today));
+  }
+  return best.map((n,i)=>n===null?'':n+' '+(i?'week':'day')+(n===1?'':'s')).filter(Boolean).join(' / ') || '–';
+}
 function miniGarden(habits,due,day){
   const {el}=UI;
   const done=due.filter(h=>h.log[day]).length;
@@ -512,10 +571,38 @@ function miniGarden(habits,due,day){
   function toggle(h,i){
     if(day!==Store.today() || Store.error){UI.render();return;}
     const wasDone=!!h.log[day];
-    Habits.toggle(h,day);
+    if(!habits.includes(h))return;
+    if(wasDone)delete h.log[day];else h.log[day]=true;
+    if(!Store.save()){UI.render();return;}
     const saved=Store.data.habits.find(item=>item.id===h.id);
     const row=document.querySelectorAll('.mini-plant')[i];
     if(!saved || !row || !!saved.log[day]===wasDone)return;
+    const find=selector=>document.querySelector('#view '+selector);
+    const completed=due.filter(item=>item.log[day]).length;
+    const points=Habits.totalXP(habits,day).toLocaleString('en-IN');
+    const heading=find('.mini-heading strong');
+    heading.textContent=points+' XP';
+    heading.setAttribute('aria-label',points+' total habit XP');
+    find('.mini-progress span').textContent=completed+' of '+due.length+' today';
+    find('.mini-progress progress').value=completed;
+    const summary=find('.summary[href="#habits"]');
+    summary.replaceChildren(UI.icon('habits'),completed+' of '+due.length+' habits');
+    find('.kpi.flame .big').textContent=bestStreak(habits,day);
+    growHero(find('.dusk-art'),due,day);
+    row.classList.toggle('grown',!wasDone);
+    row.querySelector('.botanical').replaceWith(Habits.miniFlower(h,day,i));
+    if(h.target)row.querySelector('small').textContent=Habits.count(h,Habits.monday(day))+'/'+h.target+' this week';
+    find('.forest-card').replaceWith(forestCard(habits,day));
+    find('.weekly-activity').replaceWith(weeklyActivity(habits,day));
+    find('.recent-card').replaceWith(recentActivity(day));
+    const heat=find('.heat-cell[aria-current=date]');
+    const count=habits.filter(item=>item.log[day]).length;
+    const label=heat.title.split(' · ')[0]+' · '+(count?count+' habit'+(count===1?'':'s')+' completed':'No entries');
+    heat.title=label;
+    heat.setAttribute('aria-label',label);
+    heat.className='heat-cell tone-'+Math.min(count,4);
+    if(heat.tabIndex===0)find('.heat-info').textContent=label;
+    row.querySelector('.xp-note')?.remove();
     const note=el('span',{class:'xp-note',role:'status'},wasDone?'−20 XP':'+20 XP');
     row.append(note);
     setTimeout(()=>note.remove(),900);
@@ -570,12 +657,7 @@ UI.page('home', 'Home', () => {
 
   const due = habits.filter(h => Habits.due(h, today) && Habits.start(h)<=today);
   const next = tasks.filter(t => !t.done && t.date > today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  const best = [null,null];
-  for (const h of habits) {
-    const i = h.target ? 1 : 0;
-    best[i]=Math.max(best[i] || 0,Habits.current(h,today));
-  }
-  const streak=best.map((n,i)=>n===null?'':n+' '+(i?'week':'day')+(n===1?'':'s')).filter(Boolean).join(' / ') || '–';
+  const streak=bestStreak(habits,today);
   const percent=list.length ? Math.round(done/list.length*100) : 0;
   const kpi=(label,value,key)=>el('section',{class:'card kpi '+key},
     key==='completion' ? el('i',{'aria-hidden':true,style:'--done:'+percent+'%'}) : UI.icon(key),
@@ -583,7 +665,7 @@ UI.page('home', 'Home', () => {
   const pill=(key,text)=>el('a',{class:'card summary',href:'#'+key},UI.icon(key),text);
   return [
     el('header',{class:'twilight'},
-      el('section',{class:'card greeting'},landscape(),
+      el('section',{class:'card greeting'},growHero(landscape(),due,today),
         el('h1',{},hello+(settings.name?', '+settings.name:'')),
         el('p',{},new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))),
       el('div',{class:'status-stack'},
@@ -597,17 +679,19 @@ UI.page('home', 'Home', () => {
       kpi('Tasks done',done+' of '+list.length,'tasks'),
       kpi('Best current streak',streak,'flame'),
       kpi('Study hours, 7 days',(Study.minutes(today)/60).toFixed(1),'study'),
-      card('Today’s priorities', 'wide', form, items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, 'No tasks yet. Add your first one above.')),
-      forestCard(habits,today),
+      card('Today’s priorities', 'wide day-plan', form, items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, 'No tasks yet. Add your first one above.')),
+
       miniGarden(habits,due,today),
+      forestCard(habits,today),
       breatheCard(),
-      card('Upcoming tasks', '', next.length ? el('ul', {}, next.map(t => el('li', {}, el('span', {}, t.title), el('small', {}, t.date))))
+      card('Upcoming tasks', 'later-list', next.length ? el('ul', {}, next.map(t => el('li', {}, el('span', {}, t.title), el('small', {}, t.date))))
         : el('a', { href: '#tasks', style: 'color:inherit' }, 'Plan a task')), card('Study', 'orange', el('div', { class: 'big' }, topics.filter(t => t.next && t.next <= today).length),
         el('p', {}, 'revisions due'), el('a', { href: '#study', class: 'home-link' }, 'Open Study')),
       waterCard(today),
-      card('Goals', '', Store.data.goals.length ? el('ul', {}, Store.data.goals.slice(0, 4).map(g => el('li', {}, el('span', {}, g.title),
+      card('Goals', 'goal-list', Store.data.goals.length ? el('ul', {}, Store.data.goals.slice(0, 4).map(g => el('li', {}, el('span', {}, g.title),
         el('progress', { 'aria-label':'Milestones completed for '+g.title, max: g.milestones.length || 1, value: g.milestones.filter(m => m.done).length })))) : el('a', { href: '#goals', style: 'color:inherit' }, 'Set a goal')),
       countdownCard(today),
+      recentActivity(today),
       balanceRings(),
       weeklyActivity(habits,today),
       consistencyCard(habits,today))
