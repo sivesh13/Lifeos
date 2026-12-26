@@ -114,7 +114,7 @@ UI.page('study', 'Study', () => {
   const progress = subjects.map(s => {
     const mine = topics.filter(t => t.subject === s), done = mine.filter(t => t.studied).length;
     return el('li', {}, el('span', {}, s, el('small', { class: 'muted meta' }, done + ' of ' + mine.length + ' topics studied, ' + (Study.minutes(today, s) / 60).toFixed(1) + ' h in 7 days')),
-      el('progress', { max: mine.length || 1, value: done }));
+      el('progress', { 'aria-label':'Topics studied in '+s, max: mine.length || 1, value: done }));
   });
   const recent = [...sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8)
     .map(s => el('li', {}, el('span', {}, s.subject + ', ' + s.minutes + ' min'), el('small', {}, s.date), remove(sessions, s)));
@@ -131,4 +131,5 @@ UI.page('study', 'Study', () => {
       card('Study sessions', 'wide', log, empty(recent, 'No sessions logged.')),
       card('Hours, last 7 days', '', chart))];
 });
+
 

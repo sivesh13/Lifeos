@@ -186,10 +186,11 @@ UI.page('home', 'Home', () => {
       card('Health today', 'pink', el('p', {}, 'Water: ' + (Store.data.days[today]?.water || 0) + ' glasses'),
         el('p', {}, 'Sleep: ' + (Store.data.days[today]?.sleep === 0 ? 0 : Store.data.days[today]?.sleep || '–') + ' h'), el('a', { href: '#health', class: 'home-link' }, 'Log health')),
       card('Goals', '', Store.data.goals.length ? el('ul', {}, Store.data.goals.slice(0, 4).map(g => el('li', {}, el('span', {}, g.title),
-        el('progress', { max: g.milestones.length || 1, value: g.milestones.filter(m => m.done).length })))) : el('a', { href: '#goals', style: 'color:inherit' }, 'Set a goal')),
+        el('progress', { 'aria-label':'Milestones completed for '+g.title, max: g.milestones.length || 1, value: g.milestones.filter(m => m.done).length })))) : el('a', { href: '#goals', style: 'color:inherit' }, 'Set a goal')),
       card('Life balance', 'full', Balance.latest() ? Balance.wheel(Balance.latest()[1]) : el('a', { href: '#balance', style: 'color:inherit' }, 'Rate your life areas')))
   ];
 });
+
 
 
 

@@ -461,3 +461,20 @@ body.glass{
   .glass .scroll{margin-inline:-6px}
   .glass .scroll table{min-width:805px}
 }
+
+/* Keep the visible square small while making the whole 44px control tappable. */
+.glass input[type=checkbox]{width:44px;height:44px;margin-inline:-6px;scroll-margin-block:100px}
+@media(forced-colors:none){
+  .glass input[type=checkbox],.glass input[type=checkbox]:checked{
+    grid-template:44px / 44px;place-content:center;border:none;background:transparent
+  }
+  .glass input[type=checkbox]::before{
+    content:"";grid-area:1/1;border:2px solid currentColor;width:18px;height:18px;border-radius:6px
+  }
+  .glass input[type=checkbox]:checked::before{background:var(--accent);border-color:var(--accent)}
+  .glass input[type=checkbox]:checked::after{grid-area:1/1}
+}
+.glass fieldset label{padding-inline:7px}
+.glass main :is(button,select,a){scroll-margin-block:100px}
+.glass .card>a:not(.home-link),.glass .focus-info a{display:inline-flex;align-items:center;min-height:32px}
+.glass h1[tabindex="-1"]:focus{outline-offset:4px}

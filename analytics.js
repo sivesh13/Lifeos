@@ -27,7 +27,7 @@
     const weekly = d.habits.filter(h => h.target).map(h => el('li', {}, el('span', {}, h.name),
       el('strong', {}, Habits.count(h, Habits.monday(today)) + ' of ' + h.target + ' this week')));
     return [el('header', {}, el('h1', {}, 'Analytics'),
-        el('div', { class: 'row' }, [7, 30].map(n => el('button', { class: span === n ? 'primary' : '', onclick: () => { span = n; UI.render(); } }, 'Last ' + n + ' days')))),
+        el('div', { class: 'row' }, [7, 30].map(n => el('button', { 'aria-pressed':String(span===n), class: span === n ? 'primary' : '', onclick: () => { span = n; UI.render(); document.querySelector('#view header [aria-pressed=true]')?.focus(); } }, 'Last ' + n + ' days')))),
       el('div', { class: 'grid' },
         panel('Items completed', x => tasks(x) + ticks(x), l => sum(l.map(x => tasks(x) + ticks(x))), ''),
         panel('Tasks completed', tasks, l => sum(l.map(tasks)), ''),

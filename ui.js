@@ -138,10 +138,27 @@ const UI = (() => {
     // On phones only the first four show; the rest sit under More.
     const nav = document.getElementById('nav'), keys = Object.keys(pages);
     nav.classList.remove('open');
+    const links=keys.map((key,i)=>el('a',{id:'nav-'+key,href:'#'+key,
+      class:i>3?'extra':'','aria-current':key===id && 'page'},pages[key].label));
+    const extras=links.slice(4);
+    function menu(open, focus=true){
+      nav.classList.toggle('open',open);
+      more.setAttribute('aria-expanded',String(open));
+      if(focus) (open?extras[0]:more).focus({preventScroll:true});
+    }
     const more = el('button', { class: 'more' + (keys.indexOf(id) > 3 ? ' active' : ''), 'aria-expanded': 'false',
-      onclick: () => more.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More');
-    nav.replaceChildren(...keys.map((key, i) =>
-      el('a', { href: '#' + key, class: i > 3 ? 'extra' : '', 'aria-current': key === id && 'page' }, pages[key].label)), more);
+      'aria-controls':extras.map(a=>a.id).join(' '),
+      onclick:()=>menu(!nav.classList.contains('open')) }, 'More');
+    nav.replaceChildren(...links.slice(0,4),more,...extras);
+    nav.onkeydown=e=>{
+      if(e.key==='Escape' && nav.classList.contains('open')){
+        e.preventDefault();
+        menu(false);
+      }
+    };
+    nav.onclick=e=>{
+      if(e.target.closest('a') && nav.classList.contains('open')) menu(false);
+    };
     const view = document.getElementById('view');
     nav.querySelectorAll('a').forEach((a,i)=>a.prepend(icon(keys[i])));
     more.prepend(icon('more'));
@@ -157,6 +174,11 @@ const UI = (() => {
     });
     if (Store.error || Store.warning) view.prepend(el('p', { class: 'card warn', role: 'alert' }, Store.error || Store.warning));
     if (restore) restore();
+    if (!restore && location.hash && view.querySelector('h1')) {
+      const heading=view.querySelector('h1');
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+    }
     if (changed) {
       const target=[...view.querySelectorAll('[data-tick]')].find(n=>n.dataset.tick===changed);
       target?.focus({preventScroll:true});
@@ -180,6 +202,15 @@ const UI = (() => {
     page(id, label, fn) { pages[id] = { label, render: fn }; },
     start() {
       installTips();
+      function closeOutside(e){
+        const open=document.querySelector('#nav.open');
+        if(open && !open.contains(e.target)){
+          open.classList.remove('open');
+          open.querySelector('.more').setAttribute('aria-expanded','false');
+        }
+      }
+      document.addEventListener('focusin',closeOutside);
+      document.addEventListener('pointerdown',closeOutside);
       addEventListener('hashchange', render);
       const view = document.getElementById('view');
       view.addEventListener('change',e=>{

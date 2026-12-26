@@ -16,9 +16,9 @@ UI.page('goals', 'Goals', () => {
     const step = input('New milestone');
     return card(g.title, '',
       el('p', { class: 'muted' }, [g.term, g.category, total ? Math.round(done / total * 100) + '%' : 'add a milestone to track progress'].filter(Boolean).join(', ')),
-      el('progress', { max: total || 1, value: done }),
-      el('ul', {}, g.milestones.map(m => el('li', { class: m.done ? 'done' : '' },
-        el('input', { type: 'checkbox', checked: m.done, 'aria-label': m.name, onchange: () => { m.done = !m.done; commit(); } }), el('span', {}, m.name),
+      el('progress', { 'aria-label':'Milestones completed for '+g.title, max: total || 1, value: done }),
+      el('ul', {}, g.milestones.map((m,i) => el('li', { class: m.done ? 'done' : '' },
+        el('input', { type: 'checkbox', 'data-tick':'milestone:'+g.id+':'+i, checked: m.done, 'aria-label': m.name, onchange: () => { m.done = !m.done; commit(); } }), el('span', {}, m.name),
         el('button', { 'aria-label': 'Delete milestone', onclick: () => { if (!confirm('Delete this milestone?')) return; g.milestones.splice(g.milestones.indexOf(m), 1); commit(); } }, '✕')))),
       el('form', { 'data-draft': 'step:'+g.id, onsubmit: e => { e.preventDefault(); if (step.value.trim()) { g.milestones.push({ name: step.value.trim(), done: false }); commit(); } } }, step, el('button', {}, 'Add')),
       el('div', { class: 'row' },
@@ -28,3 +28,4 @@ UI.page('goals', 'Goals', () => {
   return [el('header', {}, el('h1', {}, 'Goals')),
     el('div', { class: 'grid' }, card('New goal', 'full', form), cards.length ? cards : el('p', { class: 'muted full' }, 'No goals yet.'))];
 });
+

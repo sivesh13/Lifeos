@@ -32,17 +32,23 @@
       .sort((a, b) => tab === 'Completed' ? (b.doneAt || '').localeCompare(a.doneAt || '')
         : (a.date || '').localeCompare(b.date || '') || rank[a.priority] - rank[b.priority]);
     const items = list.map(t => el('li', { class: t.done ? 'done' : '' },
-      el('input', { type: 'checkbox', checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => { t.done = !t.done; t.doneAt = t.done ? today : ''; commit(); } }),
+      el('input', { type: 'checkbox', 'data-task':t.id, checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => {         const index=list.indexOf(t);
+        t.done=!t.done;
+        t.doneAt=t.done ? today : '';
+        commit();
+        const boxes=Array.from(document.querySelectorAll('#view [data-task]'));
+        const next=boxes.find(b=>b.dataset.task===t.id) || boxes[Math.min(index,boxes.length-1)];
+        (next || document.querySelector('#view [aria-pressed=true]'))?.focus(); } }),
       el('span', {}, t.title, el('small', { class: 'muted meta' }, [t.priority, t.category || 'General',
         t.date ? (!t.done && t.date < today ? 'Overdue: ' : 'Due ') + t.date : 'No deadline'].join(', '))),
       el('button', { onclick: () => { editing = t.id; UI.render(); scrollTo(0, 0); } }, 'Edit'),
       el('button', { 'aria-label': 'Delete ' + t.title, onclick: () => { if (confirm('Delete "' + t.title + '"?')) { tasks.splice(tasks.indexOf(t), 1); editing = ''; commit(); } } }, '✕')));
 
-    const pick = el('select', { 'aria-label': 'Filter by category', onchange: e => { filter = e.target.value; UI.render(); } },
+    const pick = el('select', { 'aria-label': 'Filter by category', onchange: e => { filter = e.target.value; UI.render(); document.querySelector('#view [aria-label="Filter by category"]')?.focus(); } },
       el('option', { value: '' }, 'All categories'), options(categories));
     pick.value = filter;
-    const tabs = el('div', { class: 'row' }, Object.keys(views).map(name => el('button', { class: name === tab ? 'primary' : '',
-      onclick: () => { tab = name; UI.render(); } }, name + ' (' + tasks.filter(views[name]).length + ')')), pick);
+    const tabs = el('div', { class: 'row' }, Object.keys(views).map(name => el('button', { 'aria-pressed':String(name===tab), class: name === tab ? 'primary' : '',
+      onclick: () => { tab = name; UI.render(); document.querySelector('#view [aria-pressed=true]')?.focus(); } }, name + ' (' + tasks.filter(views[name]).length + ')')), pick);
 
     return [el('header', {}, el('h1', {}, 'Tasks')),
       el('div', { class: 'grid' },
