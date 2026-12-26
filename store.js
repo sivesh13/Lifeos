@@ -1,8 +1,8 @@
 const Store = (() => {
   const KEY = 'lifeos:v1';
-  const blank = () => ({ version: 1, settings: { name: '', vision: '', theme: 'dark' }, tasks: [], habits: [], topics: [], sessions: [], days: {}, workouts: [], meals: [], goals: [], balance: {} });
+  const blank = () => ({ version: 1, settings: { name: '', vision: '', theme: 'dark' }, tasks: [], habits: [], topics: [], sessions: [], days: {}, workouts: [], meals: [], goals: [], countdowns: [], balance: {} });
   let data, error, warning = '', raw, snapshot;
-  const collections = ['tasks','habits','topics','sessions','workouts','meals','goals'];
+  const collections = ['tasks','habits','topics','sessions','workouts','meals','goals','countdowns'];
   const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   const string = x => typeof x === 'string';
   const text = x => string(x) && x.trim().length > 0;
@@ -43,6 +43,9 @@ const Store = (() => {
         check(object(r) && text(r.id) && !ids.has(r.id), label+' (missing or duplicate ID)');
         ids.add(r.id);
         switch(key) {
+          case 'countdowns':
+            check(text(r.name) && r.name.length<=100 && date(r.created) && date(r.date) && r.created<=r.date,label);
+            break;
           case 'tasks':
             check(text(r.title) && maybeDate(r.date) && maybeDate(r.doneAt) && optional(r.done,bool) &&
               optional(r.category,string) && optional(r.priority,x=>['High','Medium','Low'].includes(x)),label);
@@ -94,7 +97,7 @@ const Store = (() => {
     const missing=[], empty=[], counts=[];
     for (const key of [...collections,'days','balance']) {
       const before=Object.keys(data[key]).length, after=Object.keys(next[key]).length;
-      if (!(key in obj)) missing.push(key);
+      if (!(key in obj)) { if(key!=='countdowns'||before) missing.push(key); }
       else if (before && !after) empty.push(key);
       counts.push(key+': '+before+' -> '+after);
     }

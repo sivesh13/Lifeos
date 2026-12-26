@@ -234,6 +234,106 @@ const breatheCard=(()=>{
     return card;
   };
 })();
+let countdownEdit='';
+function countdownCard(today){
+  const {el}=UI, events=Store.data.countdowns;
+  const ordered=[...events].sort((a,b)=>a.date.localeCompare(b.date));
+  const next=ordered.find(e=>e.date>=today);
+  const editing=events.find(e=>e.id===countdownEdit);
+  const format=d=>Habits.date(d).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
+  const name=el('input',{type:'text',required:true,maxlength:100,placeholder:'Event name','aria-label':'Event name',value:editing?.name||''});
+  const date=el('input',{type:'date',required:true,min:editing?.created||today,max:'9999-12-31','aria-label':'Target date',value:editing?.date||''});
+  const action=(label,onclick)=>el('button',{type:'button',onclick},label);
+  const form=el('form',{class:'count-form','data-draft':'countdown-'+(editing?.id||''),onsubmit:e=>{
+    e.preventDefault();
+    if(Store.error)return;
+    const value=name.value.trim(), created=editing?.created||Store.today();
+    if(!value){name.focus();return;}
+    if(!date.value||date.value<created){date.min=created;date.reportValidity();return;}
+    if(editing)Object.assign(editing,{name:value,date:date.value});
+    else events.push({id:Store.id(),name:value,created,date:date.value});
+    if(Store.save())countdownEdit='';
+    UI.render();
+  }},name,date,el('button',{class:'primary',type:'submit'},editing?'Save changes':'Add event'),
+    editing?action('Cancel',()=>{countdownEdit='';UI.render();}):[]);
+  const list=el('details',{class:'count-list'},el('summary',{},'All events ('+events.length+')'),
+    ordered.map(item=>el('div',{class:'count-row'},
+      el('span',{},item.name,el('small',{},format(item.date))),
+      action('Edit',()=>{
+        if(form.dirty&&!confirm('Discard unsaved event changes?'))return;
+        countdownEdit=item.id;UI.render();document.querySelector('.count-form input')?.focus();
+      }),
+      action('Delete',()=>{
+        if(Store.error||!confirm('Delete “'+item.name+'”?'))return;
+        events.splice(events.indexOf(item),1);
+        if(Store.save()&&editing===item)countdownEdit='';
+        UI.render();
+      }))));
+  const summary=el('div',{class:'count-summary'});
+  if(next){
+    const left=Habits.distance(today,next.date),span=Habits.distance(next.created,next.date);
+    const pct=span?Math.max(0,100*(1-left/span)):100;
+    summary.append(el('div',{},el('strong',{},next.name),el('time',{datetime:next.date},format(next.date))),
+      el('b',{},left===0?'Today':left===1?'1 day':left+' days'),
+      el('progress',{max:100,value:pct,'aria-label':'Time elapsed until '+next.name}));
+  }else summary.append(el('p',{},events.length?'No upcoming events.':'Add a date to count down to.'));
+  return el('section',{class:'card wide countdown-card'},el('h2',{},'Countdown'),summary,form,events.length?list:[]);
+}
+function consistencyCard(habits,today){
+  const {el}=UI, first=Habits.shift(Habits.monday(today),-37*7);
+  const totals=new Map();
+  for(const h of habits)for(const d of Object.keys(h.log)){
+    if(d>=first&&d<=today&&h.log[d])totals.set(d,(totals.get(d)||0)+1);
+  }
+  const dates=new Intl.DateTimeFormat('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  const months=new Intl.DateTimeFormat('en-IN',{month:'short'});
+  const grid=el('div',{class:'heat-grid'}),cells=[];
+  const panel=el('div',{class:'heat-window'},grid);
+  const info=el('span',{class:'heat-info',role:'status'});
+  let active;
+  function select(cell){
+    if(active)active.tabIndex=-1;
+    active=cell;
+    cell.tabIndex=0;
+    info.textContent=cell.getAttribute('aria-label');
+  }
+  let lastMonth=-1;
+  for(let i=0;i<266;i++){
+    const day=Habits.shift(first,i), date=Habits.date(day);
+    if(i%7===0){
+      const changed=date.getMonth()!==lastMonth;
+      grid.append(el('span',{class:'heat-month','aria-hidden':true},changed&&i<259?months.format(date):''));
+      lastMonth=date.getMonth();
+    }
+    if(day>today){grid.append(el('span',{'aria-hidden':true}));continue;}
+    const count=totals.get(day)||0;
+    const label=dates.format(date)+' · '+(count?count+' habit'+(count===1?'':'s')+' completed':'No entries');
+    const cell=el('button',{type:'button',class:'heat-cell tone-'+Math.min(count,4),
+      title:label,'aria-label':label,'aria-current':day===today?'date':false,tabindex:-1,
+      onfocus:()=>select(cell),onclick:()=>select(cell),
+      onpointerenter:e=>{if(e.pointerType==='mouse')info.textContent=label;},
+      onpointerleave:()=>{info.textContent=active.getAttribute('aria-label');},
+      onkeydown:e=>{
+        const dest={ArrowLeft:i-7,ArrowRight:i+7,ArrowUp:i-1,ArrowDown:i+1,Home:0,End:cells.length-1}[e.key];
+        if(typeof dest!=='number')return;
+        e.preventDefault();
+        const target=cells[Math.max(0,Math.min(cells.length-1,dest))];
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'nearest',inline:'nearest'});
+      }});
+    cells.push(cell);
+    grid.append(cell);
+  }
+  select(cells[cells.length-1]);
+  requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollLeft=panel.scrollWidth;});
+  const legend=el('div',{class:'heat-legend','aria-label':'Daily habit completions'},[0,1,2,3,4].map(n=>
+    el('span',{},el('i',{class:'tone-'+n,'aria-hidden':true}),n===4?'4+':String(n))));
+  return el('section',{class:'card full heat-card','aria-label':'Habit consistency'},
+    el('div',{class:'heat-head'},el('h2',{},'Consistency'),el('span',{},'38 weeks')),
+    el('div',{class:'heat-body'},el('div',{class:'heat-days','aria-hidden':true},
+      ['','Mon','','Wed','','Fri','','Sun'].map(s=>el('span',{},s))),panel),
+    el('div',{class:'heat-foot'},info,legend));
+}
 function balanceRings(){
   const {el}=UI, latest=Balance.latest(), ratings=latest?.[1]||{};
   const groups=[['Body','Health','Fitness'],['Mind','Study','Growth'],['Life','Relationships','Recreation']];
@@ -478,7 +578,9 @@ UI.page('home', 'Home', () => {
       waterCard(today),
       card('Goals', '', Store.data.goals.length ? el('ul', {}, Store.data.goals.slice(0, 4).map(g => el('li', {}, el('span', {}, g.title),
         el('progress', { 'aria-label':'Milestones completed for '+g.title, max: g.milestones.length || 1, value: g.milestones.filter(m => m.done).length })))) : el('a', { href: '#goals', style: 'color:inherit' }, 'Set a goal')),
-      balanceRings())
+      countdownCard(today),
+      balanceRings(),
+      consistencyCard(habits,today))
   ];
 });
 
