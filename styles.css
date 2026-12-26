@@ -1005,3 +1005,52 @@ body.glass[data-screen=home] .greeting h1:focus-visible{text-decoration:underlin
  .task-tools{grid-column:2;justify-content:flex-end;gap:6px}
  .task-copy strong{font-size:1rem}
 }
+
+/* Study */
+.glass[data-screen=study] .grid{gap:13px}
+.glass[data-screen=study] .grid>.card{min-width:0;transform:none;padding:18px}
+.glass[data-screen=study] .grid>.study-focus{grid-column:1/-1;background-image:linear-gradient(110deg,#cbb3ff25,#8eceff16);gap:16px}
+.glass[data-screen=study] .grid>:is(.study-due,.study-soon){grid-column:span 6}
+.glass[data-screen=study] .focus-actions{min-width:185px}
+.glass[data-screen=study] .focus-clock{font-size:clamp(3.2rem,5vw,6rem);padding:0;min-width:0}
+.glass[data-screen=study] .focus-control{gap:22px}
+.glass[data-screen=study] .study-focus .focus-info h2{margin:5px 0;font-size:clamp(1.5rem,2.1vw,2.2rem)}
+.glass[data-screen=study] .grid ul{display:grid;gap:8px;margin:12px 0 0;padding:0}
+.glass[data-screen=study] .grid li{display:flex;align-items:center;flex-wrap:wrap;gap:8px;border:1px solid var(--edge);border-radius:16px;background:#ae9acc18;padding:11px 12px;min-width:0}
+.glass[data-screen=study] .grid li span{min-width:0;flex:1 1 118px;overflow-wrap:anywhere}
+.glass[data-screen=study] .meta{font-size:.89rem;color:var(--muted);margin-top:3px}
+.glass[data-screen=study] .study-tag{display:inline-block;padding:4px 10px;border-radius:16px;background:#ded1fc;color:#302740;font-size:.82rem;line-height:1.25;font-weight:600}
+.study-due .study-tag{margin-top:6px}
+.glass[data-screen=study] .study-tag.due{background:#ffc5ad}
+.glass[data-screen=study] .study-tag.soon{background:#bfe5fd}
+.glass[data-screen=study] .study-tag.finished{background:#b9e7c4}
+.glass[data-screen=study] .study-soon li>strong{background:#a4d8ff22;border-radius:16px;font-size:.89rem;padding:6px 10px}
+.glass[data-screen=study] .review-actions{display:flex;flex-wrap:wrap;gap:6px}
+.glass[data-screen=study] .grid .study-remove{width:44px;height:44px;padding:0;border-radius:50%;justify-content:center;font:1.45rem system-ui}
+.glass[data-screen=study] .study-progress li{display:grid;gap:10px}
+.glass[data-screen=study] .study-progress progress{width:100%;max-width:none;height:9px;accent-color:var(--accent)}
+.glass[data-screen=study] .study-log li{padding:5px 10px}
+.study-log time{font-size:.86rem;color:var(--muted)}
+.glass[data-screen=study] .study-chart .bars{min-height:150px;gap:4px}
+.glass[data-screen=study] .study-chart .bars i{border-radius:16px;background:linear-gradient(#d8bafa,#8dccf8)}
+.glass[data-screen=study] .grid form{display:flex;flex-wrap:wrap;gap:8px}
+.glass[data-screen=study] .grid form input{min-width:0;max-width:100%;flex:1 1 145px}
+@media(max-width:1000px){
+ .glass[data-screen=study] .grid>.study-focus{flex-direction:column;text-align:center}
+ .glass[data-screen=study] .focus-caption{justify-content:center}
+ .glass[data-screen=study] .focus-control{flex-direction:row;justify-content:center}
+ .glass[data-screen=study] .grid>:is(.study-topics,.study-log,.study-progress,.study-chart){grid-column:1/-1}
+}
+@media(max-width:740px){
+ .glass[data-screen=study] .grid{gap:10px}
+ .glass[data-screen=study] .grid>.card{grid-column:1/-1;padding:13px}
+ .glass[data-screen=study] .grid>.study-focus{gap:6px}
+ .glass[data-screen=study] .focus-control{flex-direction:column;gap:8px;width:100%}
+ .glass[data-screen=study] .focus-actions{flex-direction:row;min-width:0;flex-wrap:wrap;gap:6px}
+ .glass[data-screen=study] .focus-actions button{width:auto;flex:1 1 auto;padding:8px;font-size:.92rem}
+ .glass[data-screen=study] .grid form button{flex:1 1 110px}
+ .glass[data-screen=study] .review-actions{width:100%}
+ .glass[data-screen=study] .review-actions button{flex:1;justify-content:center}
+ .glass[data-screen=study] .study-log li span{flex-basis:55%}
+ .glass[data-screen=study] .study-log li time{flex:1}
+}
