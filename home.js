@@ -234,6 +234,42 @@ const breatheCard=(()=>{
     return card;
   };
 })();
+function balanceRings(){
+  const {el}=UI, latest=Balance.latest(), ratings=latest?.[1]||{};
+  const groups=[['Body','Health','Fitness'],['Mind','Study','Growth'],['Life','Relationships','Recreation']];
+  function score(keys){
+    const values=keys.map(k=>ratings[k]).filter(v=>Number.isInteger(v)&&v>=1&&v<=10);
+    return values.length?Math.round(10*values.reduce((a,b)=>a+b,0)/values.length):null;
+  }
+  const total=score(Habits.categories);
+  const svg=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
+  const art=svg('svg');
+  art.setAttribute('viewBox','0 0 220 220');
+  art.setAttribute('aria-hidden','true');
+  const rows=groups.map(([name,...areas],i)=>{
+    const value=score(areas), key=name.toLowerCase();
+    function circle(cls){
+      const c=svg('circle');
+      for(const [a,v] of Object.entries({cx:110,cy:110,r:100-i*19,pathLength:100,class:key+' '+cls,transform:'rotate(-90 110 110)'}))c.setAttribute(a,v);
+      art.append(c);
+      return c;
+    }
+    circle('ring-track');
+    if(value!==null){
+      const arc=circle('ring-value');
+      arc.setAttribute('stroke-dasharray','100 100');
+      arc.setAttribute('stroke-dashoffset',100-value);
+    }
+    return el('div',{class:'ring-row '+key},el('strong',{},name),
+      el('b',{},value===null?'Unrated':value+'%'),el('small',{},areas.join(' + ')));
+  });
+  return el('section',{class:'card full ring-card','aria-label':'Life balance'},
+    el('div',{class:'ring-heading'},el('h2',{},'Life balance'),
+      el('a',{href:'#balance',class:'home-link'},latest?'View ratings':'Rate your life areas')),
+    el('div',{class:'ring-layout'},
+      el('div',{class:'ring-chart'},art,el('strong',{'aria-label':total===null?'No ratings':'Overall '+total+'%'},total===null?'–':total+'%')),
+      el('div',{class:'ring-key'},rows,el('small',{},latest?'Rated '+Habits.date(latest[0]).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'Save your first rating to fill the rings.'))));
+}
 function waterCard(day){
   const {el}=UI, goal=8, sleep=Store.data.days[day]?.sleep;
   const art=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -442,7 +478,7 @@ UI.page('home', 'Home', () => {
       waterCard(today),
       card('Goals', '', Store.data.goals.length ? el('ul', {}, Store.data.goals.slice(0, 4).map(g => el('li', {}, el('span', {}, g.title),
         el('progress', { 'aria-label':'Milestones completed for '+g.title, max: g.milestones.length || 1, value: g.milestones.filter(m => m.done).length })))) : el('a', { href: '#goals', style: 'color:inherit' }, 'Set a goal')),
-      card('Life balance', 'full', Balance.latest() ? Balance.wheel(Balance.latest()[1]) : el('a', { href: '#balance', style: 'color:inherit' }, 'Rate your life areas')))
+      balanceRings())
   ];
 });
 

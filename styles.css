@@ -686,3 +686,32 @@ body.glass{
  @keyframes breathCycle{0%,100%{transform:scale(.66)}40%{transform:scale(1)}}
 }
 .glass .breath-options button:disabled:not([aria-pressed=true]){opacity:.8;cursor:default}
+
+.glass .ring-card{--panel:#342c45;--tint:#60497755;background-image:radial-gradient(ellipse at 35% 52%,#bb88ff16,transparent 62%)}
+[data-theme=light] .glass .ring-card{--panel:#f1eaff;--tint:#f0eaffc7;color:#29243c}
+.ring-heading,.ring-layout{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between}
+.glass .ring-heading h2{margin:0}
+.glass .ring-heading .home-link{margin:0;min-height:44px;padding:8px 14px;display:inline-flex;align-items:center}
+.ring-layout{justify-content:center;gap:clamp(16px,5vw,80px);margin:12px auto}
+.ring-chart{display:grid;place-items:center;width:min(100%,256px)}
+.ring-chart>*{grid-area:1/1}
+.glass .ring-chart svg{width:100%;height:auto;fill:none;stroke-width:13;stroke-linecap:round}
+.ring-chart strong{font:600 clamp(1.6rem,4vw,2.35rem) var(--serif)}
+.ring-card .body{--ring:#ff9ac2}
+.ring-card .mind{--ring:#c6adff}
+.ring-card .life{--ring:#85d9ff}
+[data-theme=light] .ring-card .body{--ring:#bc3767}
+[data-theme=light] .ring-card .mind{--ring:#7553bb}
+[data-theme=light] .ring-card .life{--ring:#167ba6}
+.ring-chart circle{stroke:var(--ring)}
+.ring-track{opacity:.18}
+.ring-key{display:grid;gap:14px;width:min(100%,300px)}
+.ring-row{display:grid;align-items:center;grid-template-columns:12px 1fr auto;gap:3px 10px}
+.ring-row:before{content:"";width:11px;height:11px;border-radius:50%;background:var(--ring)}
+.ring-row small{grid-column:2/-1}
+.ring-row b{font-variant-numeric:tabular-nums}
+.ring-card small{font-size:.9rem;color:inherit;opacity:.9}
+@media(prefers-reduced-motion:no-preference){
+ .ring-value{animation:fillBalance 280ms ease-out}
+ @keyframes fillBalance{from{stroke-dashoffset:100}}
+}
