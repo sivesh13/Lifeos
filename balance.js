@@ -35,11 +35,13 @@ UI.page('balance', 'Balance', () => {
   } }, 'Save today’s ratings');
   const history = Object.keys(Store.data.balance).sort().reverse().slice(0, 8).map(k => {
     const v = Object.values(Store.data.balance[k]).filter(Boolean);
-    return el('li', {}, el('span', {}, k), el('strong', {}, (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) + ' / 10'));
+    const mean=v.reduce((a,b)=>a+b,0)/v.length;
+    return el('li',{},el('time',{datetime:k},Habits.date(k).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})),
+      el('progress',{max:10,value:mean,'aria-label':'Average rating on '+k}),el('strong',{},mean.toFixed(1)+' / 10'));
   });
   return [el('header', {}, el('h1', {}, 'Life balance')),
     el('div', { class: 'grid' },
-      card('Rate each area from 1 to 10', '', Habits.categories.map((c, i) => el('label', { class: 'rate' }, c, picks[i])), save),
-      card(latest ? 'Ratings from ' + latest[0] : 'Your wheel', 'wide', latest ? Balance.wheel(latest[1]) : el('p', { class: 'muted' }, 'Save ratings to see the wheel.')),
-      card('Average over time', 'full', history.length ? el('ul', {}, history) : el('p', { class: 'muted' }, 'No history yet.')))];
+      card('Rate each area from 1 to 10', 'rating-fields', Habits.categories.map((c, i) => el('label', { class: 'rate' }, el('span',{style:'--sector:'+Balance.colors[i]},c), picks[i])), save),
+      card(latest ? 'Ratings from ' + latest[0] : 'Your wheel', 'wide rating-wheel', latest ? Balance.wheel(latest[1]) : el('p', { class: 'muted' }, 'Save ratings to see the wheel.')),
+      card('Average over time', 'full rating-history', history.length ? el('ul', {}, history) : el('p', { class: 'muted' }, 'No history yet.')))];
 });

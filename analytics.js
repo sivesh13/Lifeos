@@ -7,7 +7,8 @@
     const sum = list => list.reduce((a, b) => a + b, 0);
     const tasks = day => d.tasks.filter(t => t.done && (t.doneAt || t.date) === day).length;
     const ticks = day => d.habits.filter(h => h.log[day]).length;
-    const fixed = day => d.habits.filter(h => !h.target && Habits.start(h) <= day && Habits.due(h, day));
+    const starts=new Map(d.habits.map(h=>[h,Habits.start(h)]));
+    const fixed = day => d.habits.filter(h => !h.target && starts.get(h)<=day && Habits.due(h,day));
     const consistency = days => {
       let done = 0, due = 0;
       for (const day of days) for (const h of fixed(day)) { due++; if (h.log[day]) done++; }
@@ -17,12 +18,17 @@
     const active = day => sum(d.workouts.filter(w => w.date === day).map(w => Number(w.minutes)));
     const panel = (title, value, total, unit) => {
       const values = now.map(value), top = Math.max(1, ...values), cur = total(now), prev = total(before);
-      const fmt = n => Math.round(n * 10) / 10;
-      return card(title, '', el('div', { class: 'big' }, fmt(cur) + unit), el('p', { class: 'muted' }, 'Previous ' + span + ' days: ' + fmt(prev) + unit),
-        cur || values.some(Boolean)
-          ? [el('div', { class: 'bars thin' }, values.map((v, i) => el('div', { title: now[i] + ': ' + fmt(v) }, el('i', { style: 'height:' + Math.round(v / top * 80) + 'px' })))),
-             el('div', { class: 'row ends' }, el('small', {}, now[0].slice(5)), el('small', {}, today.slice(5)))]
-          : el('p', { class: 'muted' }, 'No data in this period.'));
+      const fmt=n=>unit===' h'&&n>0&&n<.1?Math.round(n*60)+' min':Math.round(n*10)/10+unit;
+      const nice=d=>Habits.date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+      const bars=el('div',{class:'bars thin'},values.map((v,i)=>{
+        const label=nice(now[i])+' · '+fmt(v);
+        return el('div',{title:label,role:'img','aria-label':label},
+          el('i',{style:'height:'+(v?Math.max(3,Math.round(v/top*90)):0)+'px'}));
+      }));
+      return card(title,'trend-tile',el('div',{class:'big'},fmt(cur)),
+        el('p',{class:'muted'},'Previous '+span+' days · '+fmt(prev)),
+        cur||values.some(Boolean)?[bars,el('div',{class:'row ends'},el('small',{},nice(now[0])),el('small',{},nice(today)))]:
+          el('p',{class:'trend-empty'},'No activity in this period.'));
     };
     const weekly = d.habits.filter(h => h.target).map(h => el('li', {}, el('span', {}, h.name),
       el('strong', {}, Habits.count(h, Habits.monday(today)) + ' of ' + h.target + ' this week')));
@@ -34,6 +40,6 @@
         panel('Habit consistency', x => consistency([x]), consistency, '%'),
         panel('Study hours', study, l => sum(l.map(study)), ' h'),
         panel('Active minutes', active, l => sum(l.map(active)), ' min'),
-        card('Weekly habits', '', weekly.length ? el('ul', {}, weekly) : el('p', { class: 'muted' }, 'No weekly-target habits.')))];
+        card('Weekly habits', 'weekly-targets', weekly.length ? el('ul', {}, weekly) : el('p', { class: 'muted' }, 'No weekly-target habits.')))];
   });
 })();

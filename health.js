@@ -11,6 +11,7 @@
     const number = (key, label, min, max, step = 1) => el('label', {}, label, el('input', { 'data-field': date+key, type: 'number', min, max, step, value: log[key] ?? '',
       onchange: e => { if (!e.target.reportValidity()) return; set(key, e.target.value === '' ? '' : Number(e.target.value)); } }));
     const water = log.water || 0;
+    const glass=el('div',{class:'water-vessel','aria-hidden':true,style:'--water:'+Math.min(100,water*12.5)+'%'},el('i'));
     const note = el('input', { type: 'text', 'data-field': date+'note', 'aria-label': 'Wellness note', placeholder: 'How do you feel?', maxlength: 200, value: log.note || '', onchange: e => set('note', e.target.value.trim()) });
 
     const entries = (list, describe) => {
@@ -35,14 +36,15 @@
     return [el('header', {}, el('h1', {}, 'Health'),
         el('input', { type: 'date', 'aria-label': 'Log date', value: date, max: today, onchange: e => { if (!e.target.reportValidity()) return; chosen = e.target.value === today ? '' : e.target.value; UI.render(); } })),
       el('div', { class: 'grid' },
-        card('Sleep and recovery', '', el('div', { class: 'row' }, number('sleep', 'Sleep (hours)', 0, 24, 0.25), number('energy', 'Energy (1-10)', 1, 10), number('recovery', 'Recovery (1-5)', 1, 5), note),
+        card('Sleep and recovery', 'sleep-entry', el('div', { class: 'row' }, number('sleep', 'Sleep (hours)', 0, 24, 0.25), number('energy', 'Energy (1-10)', 1, 10), number('recovery', 'Recovery (1-5)', 1, 5), note),
           log.energyPercent===undefined ? [] : el('p',{class:'muted'},'Home energy check-in: '+log.energyPercent+'%')),
-        card('Water', 'green', el('div', { class: 'big' }, water + ' glasses'), el('div', { class: 'row' },
-          el('button', { disabled: !water, onclick: () => set('water', water - 1) }, '− 1'), el('button', { onclick: () => set('water', water + 1) }, '+ 1'))),
-        card('Sleep, 7 days', '', sleepChart),
-        card('Workouts and activity', 'wide', add(workouts, [type, mins], () => type.value.trim() && { type: type.value.trim(), minutes: Number(mins.value) }), entries(workouts, w => w.type + ', ' + w.minutes + ' min')),
-        card('Active minutes, 7 days', '', chart(active, Math.max(60, ...week.map(active)))),
-        card('Nutrition', 'full', add(meals, [slot, food], () => food.value.trim() && { meal: slot.value, text: food.value.trim() }), entries(meals, m => [m.meal,m.text].filter(Boolean).join(': '))))];
+        card('Water', 'water-log', el('div',{class:'water-reading'},glass,
+          el('div',{},el('div',{class:'big',role:'status'},water+' glasses'),el('small',{},Math.round(water*12.5)+'% of 8 glasses'))), el('div', { class: 'row' },
+          el('button', { 'aria-label':'Remove one glass', disabled: !water, onclick: () => set('water', water - 1) }, '− 1'), el('button', { 'aria-label':'Add one glass', disabled:water>=Number.MAX_SAFE_INTEGER, onclick: () => set('water', water + 1) }, '+ 1'))),
+        card('Sleep, 7 days', 'sleep-graph', sleepChart),
+        card('Workouts and activity', 'wide move-entry', add(workouts, [type, mins], () => type.value.trim() && { type: type.value.trim(), minutes: Number(mins.value) }), entries(workouts, w => w.type + ', ' + w.minutes + ' min')),
+        card('Active minutes, 7 days', 'move-graph', chart(active, Math.max(60, ...week.map(active)))),
+        card('Nutrition', 'full meal-entry', add(meals, [slot, food], () => food.value.trim() && { meal: slot.value, text: food.value.trim() }), entries(meals, m => [m.meal,m.text].filter(Boolean).join(': '))))];
   });
 })();
 

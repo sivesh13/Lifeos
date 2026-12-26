@@ -14,18 +14,21 @@ UI.page('goals', 'Goals', () => {
   const cards = goals.map(g => {
     const done = g.milestones.filter(m => m.done).length, total = g.milestones.length;
     const step = input('New milestone');
-    return card(g.title, '',
-      el('p', { class: 'muted' }, [g.term, g.category, total ? Math.round(done / total * 100) + '%' : 'add a milestone to track progress'].filter(Boolean).join(', ')),
+    const percent=total?Math.round(done*100/total):0;
+    return card(g.title, 'goal-tile'+(total&&done===total?' reached':''),
+      el('div',{class:'goal-labels'},[g.term,g.category].filter(Boolean).map(v=>el('small',{},v))),
+      el('div',{class:'goal-meter'},el('span',{},total?done+' of '+total+' milestones':'Add a milestone to track progress'),
+        total?el('strong',{},percent+'%'):[]),
       el('progress', { 'aria-label':'Milestones completed for '+g.title, max: total || 1, value: done }),
       el('ul', {}, g.milestones.map((m,i) => el('li', { class: m.done ? 'done' : '' },
         el('input', { type: 'checkbox', 'data-tick':'milestone:'+g.id+':'+i, checked: m.done, 'aria-label': m.name, onchange: () => { m.done = !m.done; commit(); } }), el('span', {}, m.name),
         el('button', { 'aria-label': 'Delete milestone', onclick: () => { if (!confirm('Delete this milestone?')) return; g.milestones.splice(g.milestones.indexOf(m), 1); commit(); } }, '✕')))),
       el('form', { 'data-draft': 'step:'+g.id, onsubmit: e => { e.preventDefault(); if (step.value.trim()) { g.milestones.push({ name: step.value.trim(), done: false }); commit(); } } }, step, el('button', {}, 'Add')),
-      el('div', { class: 'row' },
+      el('div', { class: 'row goal-controls' },
         el('button', { onclick: () => { const t = (prompt('Rename goal', g.title) || '').trim(); if (t) { g.title = t.slice(0, 100); commit(); } } }, 'Rename'),
         el('button', { onclick: () => { if (confirm('Delete this goal?')) { goals.splice(goals.indexOf(g), 1); commit(); } } }, 'Delete')));
   });
   return [el('header', {}, el('h1', {}, 'Goals')),
-    el('div', { class: 'grid' }, card('New goal', 'full', form), cards.length ? cards : el('p', { class: 'muted full' }, 'No goals yet.'))];
+    el('div', { class: 'grid' }, card('New goal', 'full goal-entry', form), cards.length ? cards : el('p', { class: 'muted full' }, 'No goals yet.'))];
 });
 

@@ -29,10 +29,12 @@ UI.page('settings', 'Settings', () => {
   return [
     el('header', {}, el('h1', {}, 'Settings')),
     el('div', { class: 'grid' },
-      card('Preferences', 'wide', el('div', { class: 'row' }, field('name', 'Your name'), field('vision', 'Your vision line'),
+      card('Preferences', 'prefs', el('div', { class: 'row' },
+        el('label',{},'Your name',field('name','Your name')),
+        el('label',{},'Your vision line',field('vision','Your vision line')),
         el('button', { onclick: () => { s.theme = s.theme === 'light' ? 'dark' : 'light'; Store.save(); UI.render(); } },
           s.theme === 'light' ? 'Use dark mode' : 'Use light mode'))),
-      card('Backup', '', el('div', { class: 'row' }, el('button', { class: 'primary', 'data-recovery':true, disabled: Store.original == null && !!Store.error, onclick: ()=>exportData() }, 'Export backup'), file)),
-      card('Reset', 'full', el('button', { 'data-recovery':true, onclick: () => { if (confirm('Delete all Life OS data in this browser?')) { Store.reset(); UI.render(); } } }, 'Reset all data')))
+      card('Backup', 'backup-panel', el('p',{},'Your data lives in this browser. Export a copy before switching devices.'),el('div', { class: 'row' }, el('button', { class: 'primary', 'data-recovery':true, disabled: Store.original == null && !!Store.error, onclick: ()=>exportData() }, 'Export backup'), el('label',{},'Import a JSON backup',file))),
+      card('Reset', 'full reset-panel', el('p',{},'Reset removes all Life OS data from this browser. Save a backup first.'),el('button', { 'data-recovery':true, onclick: () => { if (confirm('Delete all Life OS data in this browser?')) { Store.reset(); UI.render(); } } }, 'Reset all data')))
   ];
 });
