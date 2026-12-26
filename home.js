@@ -117,6 +117,69 @@ function focusCard(day) {
     el('div', {class:'focus-control'}, clock, actions));
 }
 
+function energyCard(day) {
+  const {el}=UI;
+  const record=Store.data.days[day] || {};
+  // Old Health scores stay in their original units. An explicit 0% wins.
+  let stored=record.energyPercent ?? (Number.isInteger(record.energy) ? record.energy*10 : null);
+  const bands=[
+    ['lavender','Rest is productive too.'],
+    ['sky','Take it gently. Small steps count.'],
+    ['sage','Steady energy. One thing at a time.'],
+    ['amber','Feeling good. Build some momentum.'],
+    ['rose','Full tank. A good day for the hard thing.']
+  ];
+  const value=el('span',{class:'energy-value','aria-hidden':true});
+  const caption=el('p',{id:'energy-caption'});
+  const ticks=el('div',{class:'energy-ticks','aria-hidden':true},
+    Array.from({length:51},()=>el('i')));
+  const slider=el('input',{type:'range',id:'daily-energy',min:0,max:100,step:1,
+    value:stored ?? 50,'aria-label':'Energy today','aria-describedby':'energy-caption'});
+  const card=el('section',{class:'card full energy-card'},
+    el('h2',{},'Energy',value),
+    el('label',{for:'daily-energy'},'How much is in you today?'),
+    el('div',{class:'energy-track'},ticks,slider),caption);
+  function paint(n){
+    const blank=n===null;
+    const [tone,message]=bands[blank ? 0 : Math.max(0,Math.ceil(n/20)-1)];
+    card.dataset.tone=tone;
+    card.classList.toggle('unrated',blank);
+    card.style.setProperty('--position',(n ?? 50)+'%');
+    value.textContent=blank?'—':n+'%';
+    slider.setAttribute('aria-valuetext',blank?'Not rated. Adjust to set a percentage.':n+' percent');
+    caption.textContent=blank?'Tap or slide to set today’s energy.':message;
+  }
+  function commit(){
+    if (!slider.isConnected || Store.error) return;
+    if (day!==Store.today()) { UI.render(); return; }
+    const n=slider.valueAsNumber;
+    if(n===stored || !Number.isInteger(n) || n<0 || n>100) return;
+    Store.data.days[day]={...Store.data.days[day],energyPercent:n};
+    if(!Store.save() || Store.warning){
+      UI.render();
+      document.getElementById('daily-energy')?.focus({preventScroll:true});
+      return;
+    }
+    stored=n;
+    paint(n);
+    const warning=document.querySelector('#view > .warn');
+    if(warning && !Store.error) warning.remove();
+  }
+  slider.addEventListener('input',()=>paint(slider.valueAsNumber));
+  slider.addEventListener('change',commit);
+  // Tapping the initial midpoint may produce no native change event.
+  slider.addEventListener('click',commit);
+  slider.addEventListener('keydown',e=>{
+    if(e.key==='Enter' || e.key===' '){e.preventDefault();commit();}
+  });
+  slider.addEventListener('pointercancel',()=>{
+    slider.value=stored ?? 50;
+    paint(stored);
+  });
+  paint(stored);
+  return card;
+}
+
 UI.page('home', 'Home', () => {
   const { el } = UI, { settings, tasks, habits, topics } = Store.data, today = Store.today();
   function card(title,cls,...children) {
@@ -172,6 +235,7 @@ UI.page('home', 'Home', () => {
         pill('habits',due.length?due.filter(h=>h.log[today]).length+' of '+due.length+' habits':'No habits due'))),
     el('div',{class:'grid'},
       focusCard(today),
+      energyCard(today),
       kpi('Completed today',list.length?percent+'%':'–','completion'),
       kpi('Tasks done',done+' of '+list.length,'tasks'),
       kpi('Best current streak',streak,'flame'),

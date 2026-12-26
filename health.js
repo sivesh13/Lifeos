@@ -35,7 +35,8 @@
     return [el('header', {}, el('h1', {}, 'Health'),
         el('input', { type: 'date', 'aria-label': 'Log date', value: date, max: today, onchange: e => { if (!e.target.reportValidity()) return; chosen = e.target.value === today ? '' : e.target.value; UI.render(); } })),
       el('div', { class: 'grid' },
-        card('Sleep and recovery', '', el('div', { class: 'row' }, number('sleep', 'Sleep (hours)', 0, 24, 0.25), number('energy', 'Energy (1–10)', 1, 10), number('recovery', 'Recovery (1–5)', 1, 5), note)),
+        card('Sleep and recovery', '', el('div', { class: 'row' }, number('sleep', 'Sleep (hours)', 0, 24, 0.25), number('energy', 'Energy (1-10)', 1, 10), number('recovery', 'Recovery (1-5)', 1, 5), note),
+          log.energyPercent===undefined ? [] : el('p',{class:'muted'},'Home energy check-in: '+log.energyPercent+'%')),
         card('Water', 'green', el('div', { class: 'big' }, water + ' glasses'), el('div', { class: 'row' },
           el('button', { disabled: !water, onclick: () => set('water', water - 1) }, '− 1'), el('button', { onclick: () => set('water', water + 1) }, '+ 1'))),
         card('Sleep, 7 days', '', sleepChart),
@@ -44,3 +45,4 @@
         card('Nutrition', 'full', add(meals, [slot, food], () => food.value.trim() && { meal: slot.value, text: food.value.trim() }), entries(meals, m => [m.meal,m.text].filter(Boolean).join(': '))))];
   });
 })();
+
