@@ -1,4 +1,4 @@
-﻿const UI = (() => {
+const UI = (() => {
   let changed=null;
   const pages = Object.create(null);
   let current, day, submitting;
@@ -59,7 +59,7 @@
     const paths = {
       brand:'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
       home:'M3 10l9-8 9 8v11h-6v-7H9v7H3z',
-      habits:'M3 6h18v15H3z M7 3v6M17 3v6M3 11h18 M9 16l2 2 4-4',
+      calendar:'M3 6h18v15H3z M7 3v6M17 3v6M3 11h18 M9 16l2 2 4-4',
       tasks:'M3 3h18v18H3z M7 12l3 3 7-7',
       study:'M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5 M22 9v7',
       health:'M12 21C-8 8 6 -1 12 7C18 -1 32 8 12 21Z',
@@ -68,6 +68,8 @@
       analytics:'M3 21v-7h4v7z M10 21V9h4v12z M17 21V3h4v18z',
       settings:'M12 9a3 3 0 1 1 0 6 3 3 0 1 1 0-6 M9 5l1-3h4l1 3 3 1 3 1 1 4-3 2 1 4-3 3-4-1-3 3-4-2v-4l-4-2v-4l3-2V5z',
       more:'M4 12h.1M12 12h.1M20 12h.1',
+      flame:'M11 2C13 8 5 9 5 15A7 7 0 1 0 19 15Q19 10 15 7L15 12Q14 5 11 2Z',
+      sprout:'M12 22V12C12 5 6 5 2 5Q2 14 12 14M12 12Q12 3 22 3Q22 12 12 12',
       play:'M6 3l14 9-14 9z'
     };
     const ns='http://www.w3.org/2000/svg';
@@ -75,11 +77,35 @@
     svg.setAttribute('viewBox','0 0 24 24');
     svg.setAttribute('aria-hidden','true');
     svg.setAttribute('class','life-icon');
-    path.setAttribute('d',paths[key]);
+    path.setAttribute('d',paths[key==='habits'?'sprout':key]);
     path.setAttribute('stroke-width', key==='more'?4:1.7);
     path.setAttribute('fill',key==='play'?'currentColor':'none');
     svg.append(path);
     return svg;
+  }
+  function installTips(){
+    const tip=el('div',{class:'icon-tip','aria-hidden':true,hidden:true});
+    document.body.append(tip);
+    const hide=()=>{tip.hidden=true;};
+    const show=e=>{
+      hide();
+      if(!document.body.classList.contains('glass') || e.pointerType==='touch') return;
+      const link=e.target.closest('nav a,nav button,.summary,.focus-actions .primary');
+      if(!link || !link.querySelector('svg')) return;
+      tip.textContent=link.textContent.trim();
+      tip.hidden=false;
+      const r=link.getBoundingClientRect();
+      const side=link.closest('nav') && innerWidth>640;
+      const left=side?r.right+14:r.left+(r.width-tip.offsetWidth)/2;
+      const top=side?r.top+(r.height-tip.offsetHeight)/2:r.top-tip.offsetHeight-8;
+      tip.style.left=Math.max(4,Math.min(left,innerWidth-tip.offsetWidth-4))+'px';
+      tip.style.top=Math.max(4,top)+'px';
+    };
+    document.addEventListener('pointerover',show);
+    document.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))show(e);});
+    for(const event of ['pointerout','focusout','click','scroll'])document.addEventListener(event,hide,true);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+    addEventListener('hashchange',hide);
   }
   function render() {
     const id = pages[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
@@ -96,7 +122,7 @@
     if (id==='home') {
       nav.querySelectorAll('a').forEach((a,i)=>a.prepend(icon(keys[i])));
       more.prepend(icon('more'));
-      nav.prepend(el('div',{class:'wordmark'},icon('brand'),'Life OS'));
+      nav.prepend(el('div',{class:'wordmark'},icon('habits')));
     }
     const restore = current===id ? preserve(view) : null;
     current=id;
@@ -129,6 +155,7 @@
     el, card, render, icon,
     page(id, label, fn) { pages[id] = { label, render: fn }; },
     start() {
+      installTips();
       addEventListener('hashchange', render);
       const view = document.getElementById('view');
       view.addEventListener('change',e=>{
@@ -163,3 +190,5 @@
     }
   };
 })();
+
+

@@ -1,3 +1,66 @@
+// Decorative artwork only. Cache the original vector drawing across Home updates.
+let duskArt;
+function landscape(){
+  if(duskArt) return duskArt.cloneNode(true);
+  const svg=(tag,attrs={},...children)=>{
+    const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(attrs)) n.setAttribute(k,v);
+    n.append(...children);
+    return n;
+  };
+  const path=(d,fill,attrs={})=>svg('path',{d,fill,...attrs});
+  const group=(transform,...items)=>svg('g',{transform},...items);
+  const grad=(id,...colors)=>svg('linearGradient',{id,x2:0,y2:1},
+    ...colors.map((c,i)=>svg('stop',{offset:i/(colors.length-1),'stop-color':c})));
+  const defs=svg('defs',{},grad('sky','#363c63','#696589','#c78992','#f8bf9e'),
+    grad('rose','#ffd0ba','#dc8499','#954e77'),grad('leaf','#c6c59a','#698279','#374958'),
+    grad('valley','#64547c','#24273f'),grad('veil','#24283b00','#20223c'));
+  const scene=svg('svg',{class:'landscape',viewBox:'0 0 960 240',preserveAspectRatio:'none','aria-hidden':true},
+    defs,svg('rect',{width:960,height:240,fill:'url(#sky)'}));
+  for(let i=0;i<35;i++){
+    const x=(i*131)%960,y=9+i*i*17%103;
+    scene.append(path('M0 -4L1 -1 4 0 1 1 0 4 -1 1 -4 0 -1 -1Z','#fff3de',
+      {transform:'translate('+x+' '+y+') scale('+(i%6===0?.94:.36)+')',opacity:.8}));
+  }
+  scene.append(path('M0 146Q100 134 202 169L312 155 380 134 425 146 536 125 590 141 736 106 960 119V240H0Z','#817090'),
+    path('M0 166L105 135 168 158 285 182 396 159 438 162 624 117 692 128 774 111 960 156V240H0Z','#585375'),
+    path('M0 134L79 158 167 163 284 205 412 187 507 164 538 166 660 141 741 160 960 125V240H0Z','url(#valley)'),
+    path('M0 178Q171 166 349 226Q525 214 667 170L790 189 960 160V240H0Z','#34364f'));
+  let pines='';
+  for(let i=0;i<150;i++){
+    const x=i*6.5,y=196+30*Math.sin(x/205),h=8+(i*29%21);
+    pines+='M'+x+' '+(y-h)+'l-4 12h2l-5 10h3l-6 10v60h20v-60l-6 -10h3l-5 -10h2Z';
+  }
+  scene.append(path(pines,'#25283f'),path('M0 0H960V240H0Z','url(#veil)',{opacity:.32}));
+  const bouquet=svg('svg',{class:'bouquet',viewBox:'0 0 370 240','aria-hidden':true});
+  bouquet.append(path('M146 19A18 18 0 1 0 166 47A21 21 0 0 1 146 19Z','#fff1ce'));
+  function flower(x,y,s,angle,base){
+    const stem='M'+base+' 250 Q'+(x+64)+' '+(y+65)+' '+x+' '+y;
+    bouquet.append(path(stem,'none',{stroke:'#95a18b','stroke-width':2}));
+    for(let j=1;j<=5;j++){
+      const t=j/6,u=1-t;
+      const a=u*u*x+2*u*t*(x+64)+t*t*base,b=u*u*y+2*u*t*(y+65)+t*t*250;
+      bouquet.append(group('translate('+a+' '+b+') rotate('+(j%2?-55:46)+') scale('+s+')',
+        path('M0 0Q-23 -16 1 -47Q10 -26 0 0','url(#leaf)'),path('M0 0L-2 -32','none',{stroke:'#dddebc',opacity:.5})));
+    }
+    const bloom=group('translate('+x+' '+y+') rotate('+angle+') scale('+s+' '+s*.73+')');
+    for(let i=0;i<9;i++) bloom.append(group('rotate('+(40*i)+')',
+      path('M0 0C-9 -5 -20 -33 -7 -36Q-3 -40 0 -36Q7 -41 10 -32Q14 -18 0 0','url(#rose)',{stroke:'#ffe2d6','stroke-width':.55}),
+      path('M0 -5Q-6 -16 -4 -30M1 -4L4 -29','none',{stroke:'#fae0ca',opacity:.45})));
+    bloom.append(svg('ellipse',{rx:9,ry:8,fill:'#c68043'}));
+    for(let i=0;i<23;i++) bloom.append(svg('circle',{cx:Math.sin(i*2.4)*Math.sqrt(i)*1.9,cy:Math.cos(i*2.4)*Math.sqrt(i)*1.9,r:1.25,fill:i%3?'#ffdd84':'#fff0bf'}));
+    bouquet.append(bloom);
+  }
+  flower(304,53,.82,-25,352);flower(210,113,1.04,-16,298);
+  flower(327,161,.65,12,313);flower(148,202,.48,18,214);
+  for(let i=0;i<8;i++){
+    const x=251+i*9,y=30+(i*17)%54;
+    bouquet.append(path('M308 140 Q299 96 '+x+' '+y,'none',{stroke:'#b3b08c'}),
+      svg('circle',{cx:x,cy:y,r:2+i%3,fill:'#ffe2cc'}));
+  }
+  duskArt=UI.el('div',{class:'dusk-art','aria-hidden':true},scene,bouquet);
+  return duskArt.cloneNode(true);
+}
 let stopFocusDisplay;
 function focusCard(day) {
   stopFocusDisplay?.();
@@ -50,14 +113,14 @@ function focusCard(day) {
     el('div', {class:'focus-info'},
       el('p', {class:'focus-caption'}, UI.icon('study'), 'Today’s focus'),
       el('h2', {}, topic?.name ? topic.subject+' — '+topic.name : 'General study'),
-      el('p', {class:'muted'}, days+(days===1?' day':' days')+' studied this month')),
-    el('div', {class:'focus-control'}, clock, actions, status));
+      status, el('p', {class:'muted'}, days+(days===1?' day':' days')+' studied this month')),
+    el('div', {class:'focus-control'}, clock, actions));
 }
 
 UI.page('home', 'Home', () => {
   const { el } = UI, { settings, tasks, habits, topics } = Store.data, today = Store.today();
   function card(title,cls,...children) {
-    const symbol = {'Upcoming tasks':'habits','Study':'study','Health today':'health'}[title];
+    const symbol = {'Upcoming tasks':'calendar','Study':'study','Health today':'health'}[title];
     const section = UI.card(title,cls,...children);
     if (symbol) section.firstChild.prepend(UI.icon(symbol));
     return section;
@@ -93,17 +156,26 @@ UI.page('home', 'Home', () => {
     best[i]=Math.max(best[i] || 0,Habits.current(h,today));
   }
   const streak=best.map((n,i)=>n===null?'':n+' '+(i?'week':'day')+(n===1?'':'s')).filter(Boolean).join(' / ') || '–';
-  const kpi = (label, value, cls = '') => el('section', { class: 'card kpi ' + cls }, el('div', { class: 'big' }, value), el('div', {}, label));
-
+  const percent=list.length ? Math.round(done/list.length*100) : 0;
+  const kpi=(label,value,key)=>el('section',{class:'card kpi '+key},
+    key==='completion' ? el('i',{'aria-hidden':true,style:'--done:'+percent+'%'}) : UI.icon(key),
+    el('div',{},el('div',{class:'big'},value),el('div',{},label)));
+  const pill=(key,text)=>el('a',{class:'card summary',href:'#'+key},UI.icon(key),text);
   return [
-    el('header', {}, el('h1', {}, hello + (settings.name ? ', ' + settings.name : '')),
-      el('p', { class: 'muted' }, new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })),
-      el('p', {}, settings.vision || 'Add your vision line in Settings.')),
-    el('div', { class: 'grid' },
+    el('header',{class:'twilight'},
+      el('section',{class:'card greeting'},landscape(),
+        el('h1',{},hello+(settings.name?', '+settings.name:'')),
+        el('p',{},new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))),
+      el('div',{class:'status-stack'},
+        el('p',{class:'card vision'},settings.vision?'“'+settings.vision+'”':'Add your vision line in Settings.'),
+        pill('tasks',list.length?done+' of '+list.length+' tasks done':'No tasks due'),
+        pill('habits',due.length?due.filter(h=>h.log[today]).length+' of '+due.length+' habits':'No habits due'))),
+    el('div',{class:'grid'},
       focusCard(today),
-      kpi('Completed today', list.length ? Math.round(done / list.length * 100) + '%' : '–'),
-      kpi('Tasks done', done + ' of ' + list.length),
-      kpi('Best current streak', streak), kpi('Study hours, 7 days', (Study.minutes(today) / 60).toFixed(1)),
+      kpi('Completed today',list.length?percent+'%':'–','completion'),
+      kpi('Tasks done',done+' of '+list.length,'tasks'),
+      kpi('Best current streak',streak,'flame'),
+      kpi('Study hours, 7 days',(Study.minutes(today)/60).toFixed(1),'study'),
       card('Today’s priorities', 'wide', form, items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, 'No tasks yet. Add your first one above.')),
       card('Today’s habits', 'green', due.length ? el('ul', {}, due.map(h => el('li', {},
         el('input', { type: 'checkbox', 'data-tick':'habit:'+h.id, checked: !!h.log[today], 'aria-label': h.name, onchange: () => Habits.toggle(h, today) }),
@@ -118,5 +190,7 @@ UI.page('home', 'Home', () => {
       card('Life balance', 'full', Balance.latest() ? Balance.wheel(Balance.latest()[1]) : el('a', { href: '#balance', style: 'color:inherit' }, 'Rate your life areas')))
   ];
 });
+
+
 
 
