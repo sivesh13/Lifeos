@@ -604,3 +604,12 @@ body.glass{
   .garden-copy{font-size:.8rem}
 }
 @media(forced-colors:active){.garden-ring{border:2px solid ButtonText;border-radius:50%}}
+
+@property --fill{syntax:"<percentage>";inherits:true;initial-value:0%}
+.garden-xp{display:flex;align-items:center;gap:10px;font-size:.91rem}
+.garden-xp strong,.xp-note{border:1px solid #ffe5ac70;background:#38283f;color:#ffe5ac;border-radius:24px;padding:5px 12px}
+.xp-note{position:absolute;pointer-events:none;top:32%;left:7%;font-size:.86rem;font-weight:700;box-shadow:0 3px 14px #20142a44}
+@media(prefers-reduced-motion:no-preference){
+  .xp-note.sparkling:after{content:"✦";position:absolute;right:-12px;top:-5px;text-shadow:9px 14px #fff8de,-22px -6px #f3dfff;animation:gardenStars 300ms ease-out forwards}
+  @keyframes gardenStars{from{transform:scale(.5)}50%{opacity:1}to{transform:translateY(-9px);opacity:0}}
+}

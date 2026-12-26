@@ -70,6 +70,32 @@
     }
     return art;
   }
+  function logWithFeedback(h,day,i){
+    const before=!!h.log[day], old=document.querySelectorAll('.garden-tile')[i];
+    if(!old || Store.error || !Store.data.habits.includes(h))return;
+    Habits.toggle(h,day);
+    const saved=Store.data.habits.find(item=>item.id===h.id);
+    const tile=document.querySelectorAll('.garden-tile')[i];
+    if(!tile || !saved || !!saved.log[day]===before)return;
+    const note=UI.el('span',{class:'xp-note',role:'status'},before?'−20 XP':'+20 XP');
+    tile.append(note);
+    setTimeout(()=>note.remove(),950);
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches || !tile.animate)return;
+    const timing={duration:250,easing:'ease-out'};
+    const part=s=>tile.querySelector(s);
+    const value=(node,key)=>node.style.getPropertyValue(key);
+    part('.garden-wave').animate([{height:value(old,'--rise')},{height:value(tile,'--rise')}],timing);
+    part('.garden-ring').animate([{'--fill':value(old,'--fill')},{'--fill':value(tile,'--fill')}],timing);
+    const art=part('.botanical');
+    art.style.transformOrigin='50% 100%';
+    art.animate([{transform:before?'scale(1.12)':'scale(.72)',opacity:.6},
+      {transform:before?'scale(.97)':'scale(1.045)',offset:.78},{transform:'scale(1)',opacity:1}],{...timing,duration:300});
+    if(!before){
+      part('.garden-streak').animate([{filter:'drop-shadow(0 0 6px #ffc577)'},{filter:'drop-shadow(0 0 0 transparent)'}],timing);
+      note.classList.add('sparkling');
+    }
+    note.animate([{transform:'translateY(9px)',opacity:0},{transform:'translateY(0)',opacity:1}],timing);
+  }
   function gardenTile(h,i,day,stats,edit,remove){
     const {el}=UI,kind=Math.max(0,Habits.categories.indexOf(h.category));
     const due=Habits.due(h,day) && Habits.start(h)<=day;
@@ -81,7 +107,7 @@
     const action=el('button',{type:'button',class:'garden-toggle',disabled:!due,
       'aria-pressed':String(done),'aria-label':h.name+', '+state+', streak '+streak+(h.target && done?', logged today':''),
       onclick:()=>{
-        Habits.toggle(h,day);
+        logWithFeedback(h,day,i);
         document.getElementById('plant-'+i)?.focus({preventScroll:true});
       },id:'plant-'+i},
       el('span',{class:'garden-top'},el('span',{class:'garden-ring'},done?'✓':''),
@@ -155,17 +181,20 @@
       document.querySelector('#view input[aria-label="Habit name"]').focus();
     }
     function remove(h){
-      if(!confirm('Delete "'+h.name+'" and its history?'))return;
+      if(!confirm('Delete "'+h.name+'" and its history, including earned XP?'))return;
       habits.splice(habits.indexOf(h),1);
       if(Store.save() && editing===h.id)editing='';
       UI.render();
     }
+    // One reward per recorded habit/date, including entries from earlier versions.
+    const xp=20*habits.reduce((sum,h)=>sum+Object.keys(h.log).filter(d=>d<=today && h.log[d]).length,0);
+    const reward=el('div',{class:'full garden-xp',role:'status'},el('strong',{},xp.toLocaleString('en-IN')+' XP'),'Habit total');
     const garden=el('section',{class:'garden full','aria-label':'Today’s habits'},
       sorted.map((h,i)=>gardenTile(h,i,today,stats.get(h),edit,remove)));
-    const rows = sorted.map(h => el('tr', {},
+    const rows = sorted.map((h,i) => el('tr', {},
       el('th', {}, h.name, el('small', { class: 'muted' }, [h.category, h.target ? Habits.count(h, days[0]) + '/' + h.target : ''].filter(Boolean).join(', '))),
       days.map(d => el('td', {}, el('button', { class: 'tick' + (h.log[d] ? ' on' : ''), disabled: d > today || !Habits.due(h, d), 'aria-pressed': String(!!h.log[d]),
-        'aria-label': h.name + ' ' + d, onclick: () => Habits.toggle(h, d) }, !Habits.due(h, d) ? '–' : h.log[d] ? '✓' : ''))),
+        'aria-label': h.name + ' ' + d, onclick: () => logWithFeedback(h,d,i) }, !Habits.due(h, d) ? '–' : h.log[d] ? '✓' : ''))),
       el('td', {}, stats.get(h).current + (h.target ? ' wk' : '')), el('td', {}, stats.get(h).longest + (h.target ? ' wk' : '')), el('td', {}, stats.get(h).percent + '%'),
       el('td', { class: 'acts' },
         el('button',{onclick:()=>edit(h)},'Edit'),el('button',{onclick:()=>remove(h)},'Delete'))));
@@ -193,7 +222,7 @@
       el('header', {}, el('h1', {}, 'Habit Garden')),
       el('div', { class: 'grid' },
         card(old ? 'Edit habit' : 'New habit', 'full', form),
-        habits.length ? garden : [],
+        habits.length ? [reward,garden] : [],
         card('Week', 'full garden-week', pager(short(days[0], { day: 'numeric', month: 'short' }) + ' to ' + short(days[6], { day: 'numeric', month: 'short' }),
           () => { week--; UI.render(); }, () => { week++; UI.render(); }, week >= 0),
           habits.length ? table : el('p', { class: 'muted' }, 'No habits yet. Add your first one above.')),
