@@ -180,6 +180,60 @@ function energyCard(day) {
   return card;
 }
 
+// Session state survives Home redraws without writing to the study timer or daily logs.
+const breatheCard=(()=>{
+  let minutes=1, elapsed=0, since=null, timeout;
+  return function(){
+    const {el}=UI;
+    const clock=el('span',{class:'breath-clock',role:'timer','aria-label':'Breathing time remaining'});
+    const cue=el('span',{class:'breath-cue',role:'status'});
+    const flower=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    flower.setAttribute('viewBox','0 0 204 204');
+    flower.setAttribute('aria-hidden','true');
+    flower.innerHTML=Array.from({length:12},(_,i)=>
+      '<ellipse cx="102" cy="61" rx="37" ry="55" transform="rotate('+30*i+' 102 102)" fill="'+(i%2?'#bcacff':'#90e4ff')+'" fill-opacity=".24" stroke="#effaff" stroke-opacity=".32"/>').join('');
+    const options=[1,3,5,10].map(m=>el('button',{type:'button','aria-label':m+(m===1?' minute':' minutes'),
+      onclick:()=>{minutes=m;reset();}},m+'m'));
+    const toggle=el('button',{type:'button',class:'primary',onclick:()=>{
+      if(since!==null){elapsed=used();since=null;}
+      else {if(elapsed>=limit())elapsed=0;since=Date.now();}
+      refresh();
+    }});
+    const clear=el('button',{type:'button',onclick:reset},'Reset');
+    const card=el('section',{class:'card breath-card','aria-label':'Guided breathing'},
+      el('h2',{},'Breathe',clock),
+      el('div',{class:'breath-art'},flower,cue),
+      el('div',{class:'breath-options',role:'group','aria-label':'Session duration'},options),
+      el('div',{class:'breath-actions'},toggle,clear));
+    function limit(){return minutes*60000;}
+    function used(){return Math.min(limit(),elapsed+(since===null?0:Math.max(0,Date.now()-since)));}
+    function reset(){elapsed=0;since=null;refresh();}
+    function refresh(){
+      clearTimeout(timeout);
+      const t=used(), done=t===limit();
+      if(done){elapsed=t;since=null;}
+      const running=since!==null, seconds=Math.ceil((limit()-t)/1000);
+      const pad=n=>String(n).padStart(2,'0');
+      clock.textContent=pad(Math.floor(seconds/60))+':'+pad(seconds%60);
+      const text=done?'Complete':running?(t%10000<4000?'Inhale':'Exhale'):t?'Paused':'Ready';
+      if(cue.textContent!==text)cue.textContent=text;
+      const action=running?'Pause':t&&!done?'Resume':'Start';
+      if(toggle.textContent!==action)toggle.textContent=action;
+      options.forEach((button,i)=>{
+        button.disabled=running||(!done&&t>0);
+        button.setAttribute('aria-pressed',String([1,3,5,10][i]===minutes));
+      });
+      if(!running||!card.classList.contains('breathing')){
+        if(!card.matches('.breathing,.held'))flower.style.animationDelay=-(t%10000)+'ms';
+        card.classList.toggle('breathing',running);
+        card.classList.toggle('held',!running&&t>0&&!done);
+      }
+      if(running)timeout=setTimeout(()=>{if(card.isConnected)refresh();},1000-t%1000);
+    }
+    refresh();
+    return card;
+  };
+})();
 function waterCard(day){
   const {el}=UI, goal=8, sleep=Store.data.days[day]?.sleep;
   const art=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -381,6 +435,7 @@ UI.page('home', 'Home', () => {
       card('Today’s priorities', 'wide', form, items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, 'No tasks yet. Add your first one above.')),
       forestCard(habits,today),
       miniGarden(habits,due,today),
+      breatheCard(),
       card('Upcoming tasks', '', next.length ? el('ul', {}, next.map(t => el('li', {}, el('span', {}, t.title), el('small', {}, t.date))))
         : el('a', { href: '#tasks', style: 'color:inherit' }, 'Plan a task')), card('Study', 'orange', el('div', { class: 'big' }, topics.filter(t => t.next && t.next <= today).length),
         el('p', {}, 'revisions due'), el('a', { href: '#study', class: 'home-link' }, 'Open Study')),

@@ -666,3 +666,23 @@ body.glass{
  @keyframes waterDrift{to{transform:translateX(-90px)}}
 }
 .glass .water-foot .home-link{padding:8px 12px;min-height:44px;display:inline-flex;align-items:center}
+
+.glass .breath-card{--panel:#35435f;--tint:#7265a144;display:flex;flex-direction:column;align-items:center;gap:12px;background-image:radial-gradient(ellipse at 50% 38%,#94e9ff36,transparent 66%)}
+[data-theme=light] .glass .breath-card{--panel:#dbeaff;--tint:#dce6fdd9;color:#252545}
+.glass .breath-card h2{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%;margin:0;gap:6px}
+.breath-clock{font:500 1.05rem system-ui;font-variant-numeric:tabular-nums}
+.breath-art{display:grid;place-items:center;width:min(100%,210px);aspect-ratio:1;margin-block:auto}
+.breath-art>*{grid-area:1/1}
+.glass .breath-art svg{width:100%;height:auto;transform:scale(.87)}
+.breath-cue{position:relative;color:#252544;background:#f3f4ffdb;border:1px solid white;border-radius:30px;padding:8px 12px;font:600 1.1rem var(--serif)}
+.breath-options,.breath-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.glass .breath-card button{min-height:44px;min-width:44px;border-radius:26px;padding:6px 10px}
+.glass .breath-options button{background:#8575b521;border:1px solid var(--edge);color:inherit;font-size:.9rem}
+.glass .breath-options button[aria-pressed=true]{background:#dbd5ff;color:#272443;opacity:1}
+.glass .breath-actions button{min-width:88px}
+@media(prefers-reduced-motion:no-preference){
+ .glass .breathing .breath-art svg,.glass .held .breath-art svg{animation:breathCycle 10s ease-in-out infinite}
+ .glass .held .breath-art svg{animation-play-state:paused}
+ @keyframes breathCycle{0%,100%{transform:scale(.66)}40%{transform:scale(1)}}
+}
+.glass .breath-options button:disabled:not([aria-pressed=true]){opacity:.8;cursor:default}
