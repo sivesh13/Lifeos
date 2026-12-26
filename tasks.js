@@ -7,7 +7,7 @@
     const options = list => list.map(v => el('option', {}, v));
     const title = el('input', { type: 'text', placeholder: 'Task', 'aria-label': 'Task', required: true, maxlength: 120, value: old ? old.title : '' });
     const priority = el('select', { 'aria-label': 'Priority' }, options(['High', 'Medium', 'Low']));
-    priority.value = old ? old.priority : 'Medium';
+    priority.value = old?.priority || 'Medium';
     const category = el('select', { 'aria-label': 'Category' }, options(categories));
     category.value = (old && old.category) || 'General';
     const date = el('input', { type: 'date', 'aria-label': 'Deadline', value: old ? old.date || '' : '' });
@@ -17,10 +17,21 @@
       if (!title.value.trim() || Store.error) return;
       const values = { title: title.value.trim(), priority: priority.value, category: category.value, date: date.value };
       if (old) Object.assign(old, values); else tasks.push({ id: Store.id(), done: false, ...values });
-      if (Store.save()) editing = ''; UI.render();
+      if (Store.save()) {
+        editing = '';
+        editor.open=false;
+        if(!old){
+          tab=!values.date?'Inbox':values.date>today?'Upcoming':'Today';
+          if(filter && filter!==values.category)filter='';
+        }
+      }
+      UI.render();
     } }, title, priority, category, date, el('button', { class: 'primary' }, old ? 'Save changes' : 'Add task'),
-      old ? el('button', { type: 'button', onclick: () => { editing = ''; UI.render(); } }, 'Cancel') : []);
+      old ? el('button', { type: 'button', onclick: () => { editing = ''; editor.open=false; UI.render(); } }, 'Cancel') : []);
 
+    const previous=document.querySelector('#view .task-editor');
+    const editor=el('details',{class:'card full task-editor',open:!!old||!tasks.length||!!previous?.open},
+      el('summary',{},old?'Edit task':'New task'),form);
     const views = {
       Inbox: t => !t.done && !t.date,
       Today: t => !t.done && t.date && t.date <= today,
@@ -31,7 +42,7 @@
     const list = tasks.filter(t => views[tab](t) && (!filter || (t.category || 'General') === filter))
       .sort((a, b) => tab === 'Completed' ? (b.doneAt || '').localeCompare(a.doneAt || '')
         : (a.date || '').localeCompare(b.date || '') || rank[a.priority] - rank[b.priority]);
-    const items = list.map(t => el('li', { class: t.done ? 'done' : '' },
+    const items = list.map(t => el('li', { class: 'task-item'+(t.done?' done':''), 'data-priority':t.priority||'Medium' },
       el('input', { type: 'checkbox', 'data-task':t.id, checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => {         const index=list.indexOf(t);
         t.done=!t.done;
         t.doneAt=t.done ? today : '';
@@ -39,20 +50,34 @@
         const boxes=Array.from(document.querySelectorAll('#view [data-task]'));
         const next=boxes.find(b=>b.dataset.task===t.id) || boxes[Math.min(index,boxes.length-1)];
         (next || document.querySelector('#view [aria-pressed=true]'))?.focus(); } }),
-      el('span', {}, t.title, el('small', { class: 'muted meta' }, [t.priority, t.category || 'General',
-        t.date ? (!t.done && t.date < today ? 'Overdue: ' : 'Due ') + t.date : 'No deadline'].join(', '))),
-      el('button', { onclick: () => { editing = t.id; UI.render(); scrollTo(0, 0); } }, 'Edit'),
-      el('button', { 'aria-label': 'Delete ' + t.title, onclick: () => { if (confirm('Delete "' + t.title + '"?')) { tasks.splice(tasks.indexOf(t), 1); editing = ''; commit(); } } }, '✕')));
-
+      el('div',{class:'task-copy'},
+        el('strong',{},t.title),
+        el('div',{class:'task-info'},
+          el('small',{class:'task-level'},t.priority||'Medium'),
+          el('small',{},t.category||'General'),
+          el('small',{class:!t.done&&t.date&&t.date<today?'late':''},
+            t.date?(!t.done&&t.date<today?'Overdue · ':'Due ')+Habits.date(t.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'No deadline'))),
+      el('div',{class:'task-tools'},
+        el('button',{type:'button','aria-label':'Edit '+t.title,onclick:()=>{
+          if(old===t){editor.open=true;title.focus();return;}
+          if(form.dirty&&!confirm('Discard unsaved task changes?'))return;
+          editing=t.id;UI.render();document.querySelector('.task-editor input')?.focus();
+        }},'Edit'),
+        el('button',{type:'button',class:'task-delete','aria-label':'Delete '+t.title,title:'Delete task',onclick:()=>{
+          if(Store.error||!confirm('Delete "'+t.title+'"?'))return;
+          tasks.splice(tasks.indexOf(t),1);
+          if(Store.save()&&old===t){editing='';editor.open=false;}
+          UI.render();
+        }},'×'))));
     const pick = el('select', { 'aria-label': 'Filter by category', onchange: e => { filter = e.target.value; UI.render(); document.querySelector('#view [aria-label="Filter by category"]')?.focus(); } },
       el('option', { value: '' }, 'All categories'), options(categories));
     pick.value = filter;
-    const tabs = el('div', { class: 'row' }, Object.keys(views).map(name => el('button', { 'aria-pressed':String(name===tab), class: name === tab ? 'primary' : '',
+    const tabs = el('div', { class: 'row task-tabs' }, Object.keys(views).map(name => el('button', { 'aria-pressed':String(name===tab), class: name === tab ? 'primary' : '',
       onclick: () => { tab = name; UI.render(); document.querySelector('#view [aria-pressed=true]')?.focus(); } }, name + ' (' + tasks.filter(views[name]).length + ')')), pick);
 
     return [el('header', {}, el('h1', {}, 'Tasks')),
       el('div', { class: 'grid' },
-        card(old ? 'Edit task' : 'New task', 'full', form),
-        card(tab, 'full', tabs, items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, 'Nothing here.')))];
+        editor,
+        card(tab, 'full task-board', tabs, items.length ? el('ul', {class:'task-stack'}, items) : el('p', { class: 'muted' }, 'Nothing here.')))];
   });
 })();

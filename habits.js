@@ -163,9 +163,13 @@
       if (!target && !chosen.length) return alert('Choose at least one day.');
       if (old) Object.assign(old, { name: value, category: cat.value, days: target ? undefined : chosen, target });
       else habits.push({ id: Store.id(), name: value, category: cat.value, days: target ? undefined : chosen, target, created: today, log: {} });
-      if (Store.save()) editing = ''; UI.render();
+      if (Store.save()) { editing = ''; editor.open=false; } UI.render();
     } }, name, cat, repeat, weekdays, el('button', { class: 'primary' }, old ? 'Save changes' : 'Add habit'),
-      old ? el('button', { type: 'button', onclick: () => { editing = ''; UI.render(); } }, 'Cancel') : []);
+      old ? el('button', { type: 'button', onclick: () => { editing = ''; editor.open=false; UI.render(); } }, 'Cancel') : []);
+
+    const previous=document.querySelector('#view .habit-editor');
+    const editor=el('details',{class:'card full habit-editor',open:!!old||!habits.length||!!previous?.open},
+      el('summary',{},old?'Edit habit':'New habit'),form);
 
     // Week runs Monday to Sunday
     const monday = Habits.shift(today, -((Habits.date(today).getDay() + 6) % 7) + week * 7);
@@ -178,6 +182,7 @@
     const sorted = [...habits].sort((a, b) => Habits.categories.indexOf(a.category) - Habits.categories.indexOf(b.category));
     const stats=new Map(sorted.map(h=>[h,Habits.stats(h,today)]));
     function edit(h){
+      if(form.dirty && old!==h && !confirm('Discard unsaved habit changes?'))return;
       editing=h.id;
       UI.render();
       document.querySelector('#view input[aria-label="Habit name"]').focus();
@@ -223,7 +228,7 @@
     return [
       el('header', {}, el('h1', {}, 'Habit Garden')),
       el('div', { class: 'grid' },
-        card(old ? 'Edit habit' : 'New habit', 'full', form),
+        editor,
         habits.length ? [reward,garden] : [],
         card('Week', 'full garden-week', pager(short(days[0], { day: 'numeric', month: 'short' }) + ' to ' + short(days[6], { day: 'numeric', month: 'short' }),
           () => { week--; UI.render(); }, () => { week++; UI.render(); }, week >= 0),
