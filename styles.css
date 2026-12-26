@@ -759,3 +759,25 @@ body.glass{
  @keyframes countFill{from{transform:scaleX(0)}}
 }
 .glass .count-form button{white-space:nowrap;flex:0 0 auto}.glass .count-form input[type=date]{flex-basis:145px}
+
+.glass .weekly-activity{--panel:#37304d;--tint:#70518e45;display:flex;flex-direction:column;min-width:0}
+[data-theme=light] .glass .weekly-activity{--panel:#f3ebff;--tint:#eee6ffce;color:#302544}
+.glass .weekly-activity h2{margin:0 0 5px}
+.weekly-activity small{font-size:.94rem;color:inherit}
+.week-plot{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:auto 0;padding:20px 0 12px}
+.glass .week-plot button.week-day{display:grid;justify-items:center;gap:10px;align-items:end;background:none;border:0;box-shadow:none;min-width:0;width:100%;padding:4px 0;color:inherit;font-size:clamp(.72rem,1vw,.9rem);font-weight:500;border-radius:10px;transform:none}
+.week-track{display:flex;align-items:end;width:min(64%,32px);height:clamp(130px,12vw,210px);border-radius:24px;background:#a99dda30}
+.week-track i{width:100%;background:linear-gradient(#ffbad6,#c8afff 54%,#87d6fc);border-radius:24px;transform-origin:bottom}
+[data-theme=light] .week-track i{background:linear-gradient(#db639e,#9569d4,#489fcc)}
+.week-day[aria-current=date] .week-track{outline:1px solid #ddafff;box-shadow:0 0 13px #bf92ff66}
+.week-day[aria-current=date] span:last-child{font-weight:800}
+.week-day:is(:hover,[aria-pressed=true]) span:last-child{text-decoration:underline;text-underline-offset:4px}
+.week-info{font-size:.92rem;text-align:center;border:1px solid var(--edge);border-radius:16px;padding:9px 6px;background:#9e82de16;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+ .week-track i{animation:weekRise 260ms ease-out}
+ @keyframes weekRise{from{transform:scaleY(0)}}
+}
+@media(min-width:641px) and (max-width:1200px){
+ .glass .grid>.ring-card,.glass .grid>.weekly-activity{grid-column:span 6}
+}
+.glass .week-plot button.week-day{grid-template-columns:minmax(0,1fr)}.glass .week-day .week-track i{display:block;flex:none;width:100%;max-width:none}

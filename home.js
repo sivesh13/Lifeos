@@ -279,6 +279,35 @@ function countdownCard(today){
   }else summary.append(el('p',{},events.length?'No upcoming events.':'Add a date to count down to.'));
   return el('section',{class:'card wide countdown-card'},el('h2',{},'Countdown'),summary,form,events.length?list:[]);
 }
+function weeklyActivity(habits,today){
+  const {el}=UI;
+  const days=Array.from({length:7},(_,i)=>{
+    const key=Habits.shift(today,i-6);
+    const count=habits.reduce((sum,h)=>sum+Number(!!h.log[key]),0);
+    const date=Habits.date(key);
+    const label=date.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+    return {count,short:date.toLocaleDateString('en-IN',{weekday:'short'}),detail:label+' · '+(count===1?'1 habit completed':count+' habits completed')};
+  });
+  const peak=Math.max(1,...days.map(d=>d.count));
+  let selected=6;
+  const info=el('div',{class:'week-info',role:'status'},days[selected].detail);
+  function pick(i){
+    selected=i;
+    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+    info.textContent=days[i].detail;
+  }
+  const buttons=days.map((d,i)=>el('button',{
+    class:'week-day',type:'button','aria-label':d.detail,'aria-current':i===6?'date':false,
+    'aria-pressed':String(i===6),title:d.detail,
+    onpointerenter:e=>{if(e.pointerType==='mouse')info.textContent=d.detail;},
+    onpointerleave:()=>{info.textContent=days[selected].detail;},
+    onfocus:()=>pick(i),onclick:()=>pick(i)
+  },el('span',{class:'week-track'},el('i',{style:'height:'+(100*d.count/peak)+'%'})),
+    el('span',{},d.short)));
+  return el('section',{class:'card weekly-activity','aria-label':'Weekly activity'},
+    el('h2',{},'Weekly activity'),el('small',{},'Habits completed · Last 7 days'),
+    el('div',{class:'week-plot'},buttons),info);
+}
 function consistencyCard(habits,today){
   const {el}=UI, first=Habits.shift(Habits.monday(today),-37*7);
   const totals=new Map();
@@ -363,7 +392,7 @@ function balanceRings(){
     return el('div',{class:'ring-row '+key},el('strong',{},name),
       el('b',{},value===null?'Unrated':value+'%'),el('small',{},areas.join(' + ')));
   });
-  return el('section',{class:'card full ring-card','aria-label':'Life balance'},
+  return el('section',{class:'card wide ring-card','aria-label':'Life balance'},
     el('div',{class:'ring-heading'},el('h2',{},'Life balance'),
       el('a',{href:'#balance',class:'home-link'},latest?'View ratings':'Rate your life areas')),
     el('div',{class:'ring-layout'},
@@ -580,6 +609,7 @@ UI.page('home', 'Home', () => {
         el('progress', { 'aria-label':'Milestones completed for '+g.title, max: g.milestones.length || 1, value: g.milestones.filter(m => m.done).length })))) : el('a', { href: '#goals', style: 'color:inherit' }, 'Set a goal')),
       countdownCard(today),
       balanceRings(),
+      weeklyActivity(habits,today),
       consistencyCard(habits,today))
   ];
 });
