@@ -15,7 +15,7 @@ UI.page('goals', 'Goals', () => {
     const done = g.milestones.filter(m => m.done).length, total = g.milestones.length;
     const step = input('New milestone');
     return card(g.title, '',
-      el('p', { class: 'muted' }, g.term + ', ' + g.category + ', ' + (total ? Math.round(done / total * 100) + '%' : 'add a milestone to track progress')),
+      el('p', { class: 'muted' }, [g.term, g.category, total ? Math.round(done / total * 100) + '%' : 'add a milestone to track progress'].filter(Boolean).join(', ')),
       el('progress', { max: total || 1, value: done }),
       el('ul', {}, g.milestones.map(m => el('li', { class: m.done ? 'done' : '' },
         el('input', { type: 'checkbox', checked: m.done, 'aria-label': m.name, onchange: () => { m.done = !m.done; commit(); } }), el('span', {}, m.name),

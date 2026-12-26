@@ -41,6 +41,6 @@
         card('Sleep, 7 days', '', sleepChart),
         card('Workouts and activity', 'wide', add(workouts, [type, mins], () => type.value.trim() && { type: type.value.trim(), minutes: Number(mins.value) }), entries(workouts, w => w.type + ', ' + w.minutes + ' min')),
         card('Active minutes, 7 days', '', chart(active, Math.max(60, ...week.map(active)))),
-        card('Nutrition', 'full', add(meals, [slot, food], () => food.value.trim() && { meal: slot.value, text: food.value.trim() }), entries(meals, m => m.meal + ': ' + m.text)))];
+        card('Nutrition', 'full', add(meals, [slot, food], () => food.value.trim() && { meal: slot.value, text: food.value.trim() }), entries(meals, m => [m.meal,m.text].filter(Boolean).join(': '))))];
   });
 })();

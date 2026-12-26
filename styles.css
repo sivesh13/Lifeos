@@ -352,3 +352,112 @@ body.glass{
 @media(min-width:641px) and (max-width:960px){
   body.glass{padding-left:110px}
 }
+
+/* Inner screens share Home's glass, with a compact page heading. */
+.glass:not([data-screen=home]){
+  --ink:#dfc5fa;--plot:#c9b3fa;--field:#14142c38;
+}
+.glass:is([data-screen=habits],[data-screen=balance]){--ink:#c0e0bc;--plot:#94bda8}
+.glass:is([data-screen=tasks],[data-screen=analytics]){--ink:#b8dff7;--plot:#9ecbe4}
+.glass[data-screen=health]{--ink:#ffc8d5;--plot:#e8a1b5}
+.glass[data-screen=goals]{--ink:#ffdcab;--plot:#edbd81}
+[data-theme=light] .glass:not([data-screen=home]){--ink:#573f71;--plot:#755789;--field:#ffffff70}
+.glass:not([data-screen=home]) header{
+  position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:20px;
+  padding:18px 24px;min-height:104px;border-radius:24px;border:1px solid var(--edge);
+  background:linear-gradient(110deg,#393451,#4f4964 68%,#665277);color:#fff6eb;
+}
+[data-theme=light] .glass:not([data-screen=home]) header{background:linear-gradient(110deg,#f8f2fb,#e3d5ed 68%,#a99ebf);color:var(--text)}
+.ridge{position:absolute;right:0;bottom:0;height:100%;max-width:55%;z-index:-1;color:var(--ink);pointer-events:none}
+.glass:not([data-screen=home]) h1{font-size:clamp(2rem,3vw,3.35rem);display:flex;align-items:center;gap:15px;margin:0}
+.glass:not([data-screen=home]) h1 svg{color:var(--ink);height:.86em;width:.86em}
+.glass:not([data-screen=home]) h2{color:var(--ink);margin-bottom:16px;display:block}
+.glass:not([data-screen=home]) :is(button,input:not([type=checkbox]),select){
+  min-height:44px;max-width:100%;border:1px solid var(--line);background:var(--field);
+}
+.glass:not([data-screen=home]) :is(button.primary,.tick.on,#nav.open .more){
+  background:var(--accent);color:var(--on);border-color:transparent
+}
+.glass:not([data-screen=home]) nav .more{background:none;border:0}
+.glass:not([data-screen=home]) nav .more.active{color:var(--accent);background:var(--field)}
+.glass:not([data-screen=home]) li{gap:8px;min-height:52px;padding-block:8px;flex-wrap:wrap}
+.glass:not([data-screen=home]) li span{flex:1 1 110px}
+.glass:not([data-screen=home]) li button{padding-inline:12px;min-width:44px}
+.glass:not([data-screen=home]) form+ul{margin-top:18px}
+.glass:not([data-screen=home]) :is(form,.row){gap:10px;align-items:center}
+.glass:not([data-screen=home]) :is(input[type=date],input[type=file],select){min-width:0}
+.glass:not([data-screen=home]) label{gap:9px;min-width:0}
+.glass .rate{min-height:52px;border-bottom:1px solid var(--line);padding:6px 0}
+.glass .rate:last-of-type{margin-bottom:18px}
+.glass .tick{min-width:44px}
+.glass .acts button{display:inline-flex}
+.glass .scroll{margin-top:12px;overscroll-behavior-x:contain}
+.glass th:first-child{max-width:150px;background:var(--panel);z-index:1}
+.glass .cal{max-width:540px;margin:18px auto;gap:6px}
+.glass .cal b{color:var(--ink);font-size:.85rem}
+.glass .day{padding:10px 0;border-radius:12px}
+.glass fieldset{min-width:0}
+.glass fieldset label{padding:8px 4px;min-height:44px}
+.glass .bars{margin-top:18px;gap:5px}
+.glass .bars div{min-width:0;gap:5px}
+.glass .bars i{background:linear-gradient(var(--plot),var(--accent));border-radius:9px 9px 4px 4px;max-width:46px}
+.glass .bars small{font-size:clamp(11px,1vw,14px);white-space:nowrap}
+.glass .bars.thin{gap:3px;min-height:92px}
+.glass .ends{margin-top:7px}
+.glass[data-screen=analytics] .card:nth-child(3){--plot:#88b798}
+.glass[data-screen=analytics] .card:nth-child(4){--plot:#c1a0ed}
+.glass[data-screen=analytics] .card:nth-child(5){--plot:#e598ab}
+.glass[data-screen=goals] progress{width:100%;max-width:none;accent-color:var(--plot)}
+.glass[data-screen=goals] .card form+div{margin-top:12px}
+.glass[data-screen=health] .card:first-child label{justify-content:space-between;flex:1 1 235px}
+.glass[data-screen=health] .card:first-child input[type=text]{flex-basis:100%}
+.glass[data-screen=settings] input[type=file]{width:100%;padding:6px}
+.glass input::file-selector-button{background:var(--accent);color:var(--on);border:0;border-radius:9px;padding:8px 10px;margin-right:10px}
+.glass[data-screen=settings] .card.full button{border-color:#d78696}
+.glass:not([data-screen=home]) .warn{border-color:#edbd81}
+.glass[data-screen=habits] .wide{grid-column:1/-1}
+.glass[data-screen=study] .card:nth-child(-n+2){grid-column:span 6}
+@media(min-width:1001px) and (max-width:1180px){
+  .glass:not([data-screen=home]) .card:not(.full){grid-column:span 6}
+  .glass[data-screen=habits] .card.wide{grid-column:1/-1}
+}
+@media(max-width:900px){
+  .glass:not([data-screen=home]) .grid>.card{grid-column:1/-1}
+  .glass:not([data-screen=home]) header{flex-wrap:wrap;gap:12px;padding:16px}
+  .glass:not([data-screen=home]) header h1{flex-basis:100%}
+  .glass:not([data-screen=home]) .ridge{height:auto;width:65%;max-width:none;opacity:.65}
+}
+@media(max-width:640px){
+  .glass:not([data-screen=home]) header{min-height:80px;margin-bottom:12px}
+  .glass:not([data-screen=home]) h1{font-size:1.95rem;gap:10px}
+  .glass:not([data-screen=home]) .card{padding:15px}
+  .glass:not([data-screen=home]) .card h2{font-size:1.48rem;margin-bottom:12px}
+  .glass:not([data-screen=home]) :is(form,.row){gap:8px}
+  .glass:not([data-screen=home]) form :is(select,button,input:not([type=checkbox])){flex:1 1 112px}
+  .glass:not([data-screen=home]) form input[type=text]{flex-basis:100%}
+  .glass:not([data-screen=home]) header :is(.row,input){width:100%}
+  .glass:not([data-screen=home]) header button{flex:1;padding-inline:5px}
+  .glass:not([data-screen=home]) header :is(input,button:not(.primary)){background:var(--panel)}
+  .glass .cal{gap:4px}
+  .glass .day{padding:7px 0}
+  .glass .scroll th:first-child{min-width:88px;width:88px;max-width:88px}
+  .glass .bars:not(.thin){gap:2px;overflow-x:auto}
+  .glass .bars:not(.thin)>div{min-width:32px}
+  .glass[data-screen=tasks] .card .row button{flex:1 1 42%;padding-inline:3px}
+  .glass .pager{justify-content:space-between}
+  .glass .pager strong{font-size:.94rem}
+  .glass .pager button{width:44px}
+  .glass .rate select{max-width:56%}
+}
+.glass .dusk-art{overflow:hidden}
+.glass .scroll table{min-width:810px;overflow-wrap:normal}
+.glass .scroll th:first-child{overflow-wrap:anywhere}
+.glass .scroll th small{display:block}
+.glass .scroll .tick{display:inline-flex}
+.glass .scroll .acts{min-width:168px}
+.glass .scroll .acts button{margin-inline:2px}
+.glass:not([data-screen=home]) #nav.open .more.active{color:var(--on);background:var(--accent)}
+@media(max-width:640px){
+  .glass .scroll{margin-inline:-6px}
+  .glass .scroll table{min-width:805px}
+}

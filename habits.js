@@ -38,7 +38,7 @@
     const sorted = [...habits].sort((a, b) => Habits.categories.indexOf(a.category) - Habits.categories.indexOf(b.category));
     const stats=new Map(sorted.map(h=>[h,Habits.stats(h,today)]));
     const rows = sorted.map(h => el('tr', {},
-      el('th', {}, h.name, el('small', { class: 'muted' }, h.category + (h.target ? ', ' + Habits.count(h, days[0]) + '/' + h.target : ''))),
+      el('th', {}, h.name, el('small', { class: 'muted' }, [h.category, h.target ? Habits.count(h, days[0]) + '/' + h.target : ''].filter(Boolean).join(', '))),
       days.map(d => el('td', {}, el('button', { class: 'tick' + (h.log[d] ? ' on' : ''), disabled: d > today || !Habits.due(h, d), 'aria-pressed': String(!!h.log[d]),
         'aria-label': h.name + ' ' + d, onclick: () => Habits.toggle(h, d) }, !Habits.due(h, d) ? '–' : h.log[d] ? '✓' : ''))),
       el('td', {}, stats.get(h).current + (h.target ? ' wk' : '')), el('td', {}, stats.get(h).longest + (h.target ? ' wk' : '')), el('td', {}, stats.get(h).percent + '%'),
@@ -79,3 +79,4 @@
     ];
   });
 })();
+

@@ -107,9 +107,33 @@ const UI = (() => {
     document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
     addEventListener('hashchange',hide);
   }
+  // A compact dusk illustration keeps the tools below it within reach.
+  function pageHeading(header,id) {
+    const title=header.querySelector('h1');
+    title.prepend(icon(id));
+    const ns='http://www.w3.org/2000/svg';
+    const art=document.createElementNS(ns,'svg');
+    art.setAttribute('aria-hidden','true');
+    art.setAttribute('viewBox','0 0 380 110');
+    art.setAttribute('class','ridge');
+    const layer=(d,color,opacity)=>{
+      const path=document.createElementNS(ns,'path');
+      path.setAttribute('d',d);
+      path.setAttribute('fill',color);
+      path.setAttribute('opacity',opacity);
+      art.append(path);
+    };
+    layer('M0 110L103 67 136 78 222 47 266 63 334 29 380 46V110Z','currentColor',.29);
+    layer('M0 110L120 82 170 91 280 55 325 68 380 44V110Z','#685881',.72);
+    layer('M60 110L167 98 248 77 298 81 380 59V110Z','#302c50',.77);
+    layer('M235 110L380 80V110Z','#1f1d36',.83);
+    layer('M279 14A16 16 0 1 0 299 35A18 18 0 0 1 279 14Z M178 30l2 6 5 1-5 1-2 6-1-6-5-1 5-1Z M326 9l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z M221 20h2v2h-2Z M144 53h2v2h-2Z','#fff1d6',.96);
+    header.prepend(art);
+  }
   function render() {
     const id = pages[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
-    document.body.classList.toggle('glass',id==='home');
+    document.body.classList.add('glass');
+    document.body.dataset.screen=id;
     document.documentElement.dataset.theme = Store.data.settings.theme === 'light' ? 'light' : 'dark';
     // On phones only the first four show; the rest sit under More.
     const nav = document.getElementById('nav'), keys = Object.keys(pages);
@@ -119,15 +143,15 @@ const UI = (() => {
     nav.replaceChildren(...keys.map((key, i) =>
       el('a', { href: '#' + key, class: i > 3 ? 'extra' : '', 'aria-current': key === id && 'page' }, pages[key].label)), more);
     const view = document.getElementById('view');
-    if (id==='home') {
-      nav.querySelectorAll('a').forEach((a,i)=>a.prepend(icon(keys[i])));
-      more.prepend(icon('more'));
-      nav.prepend(el('div',{class:'wordmark'},icon('habits')));
-    }
+    nav.querySelectorAll('a').forEach((a,i)=>a.prepend(icon(keys[i])));
+    more.prepend(icon('more'));
+    nav.prepend(el('div',{class:'wordmark'},icon('habits')));
     const restore = current===id ? preserve(view) : null;
     current=id;
     day=Store.today();
     view.replaceChildren(...pages[id].render());
+    if(id!=='home') pageHeading(view.querySelector('header'),id);
+    if(!restore) window.scrollTo(0,0);
     if (Store.error) view.querySelectorAll('button,input,select').forEach(n=>{
       if (!n.hasAttribute('data-recovery')) n.disabled=true;
     });
@@ -137,7 +161,7 @@ const UI = (() => {
       const target=[...view.querySelectorAll('[data-tick]')].find(n=>n.dataset.tick===changed);
       target?.focus({preventScroll:true});
     }
-    if (id==='home' && !matchMedia('(prefers-reduced-motion: reduce)').matches && view.animate) {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && view.animate) {
       if (!restore) {
         view.animate([{opacity:.65,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:200});
         view.querySelectorAll('progress').forEach(p=>p.animate(
