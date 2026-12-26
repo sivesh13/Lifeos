@@ -180,6 +180,59 @@ function energyCard(day) {
   return card;
 }
 
+function forestCard(habits,day){
+  const {el}=UI, xp=Habits.totalXP(habits,day), step=200;
+  const level=1+Math.floor(xp/step), progress=xp%step;
+  const today=20*habits.filter(h=>h.log[day]).length;
+  const growth=1-Math.exp(-xp/480);
+  const scale=(.46+.54*growth).toFixed(3);
+  const art=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  art.setAttribute('viewBox','0 0 360 246');
+  art.setAttribute('aria-hidden','true');
+  art.setAttribute('class','orchard');
+  // Fixed coordinates keep every branch in place across refreshes.
+  const tips=[[172,52],[126,78],[214,68],[92,121],[264,117],[144,46],[228,39],[75,77],[284,81],[188,30],[47,116],[305,120],[108,43],[253,61],[55,154],[296,160],[152,101],[222,114]];
+  const count=3+Math.round(15*growth);
+  let branches='',leaves='',flowers='';
+  tips.slice(0,count).forEach(([x,y],i)=>{
+    const left=x<180, start=left?172:181;
+    branches+='<path d="M'+start+' 162 Q'+(left?158:196)+' '+(y-12)+' '+x+' '+y+'" fill="none" stroke="#916451" stroke-width="'+(i<5?7:4)+'"/>';
+    leaves+='<use href="#forest-spray" transform="translate('+x+' '+y+') rotate('+(left?28:-28)+')"/>';
+    if(i<Math.ceil(xp/40))flowers+='<use href="#forest-bloom" transform="translate('+x+' '+(y-5)+') rotate('+(i*47)+')"/>';
+  });
+  // Artwork contains only constants and numeric growth values.
+  art.innerHTML=`<defs>
+    <linearGradient id="forest-bark"><stop stop-color="#68474a"/><stop offset=".68" stop-color="#a36f59"/><stop offset="1" stop-color="#d19c75"/></linearGradient>
+    <path id="forest-leaf" d="M0 0Q-18 -3 -9 -24Q8 -19 0 0"/>
+    <g id="forest-spray">
+      <ellipse rx="28" ry="18" fill="#386e61"/>
+      <use href="#forest-leaf" fill="#619f78" transform="translate(-13 2) rotate(-60)"/>
+      <use href="#forest-leaf" fill="#8abc87" transform="translate(-5 2) rotate(-22)"/>
+      <use href="#forest-leaf" fill="#b1d79b" transform="translate(6 0) rotate(45)"/>
+      <use href="#forest-leaf" fill="#79ad73" transform="translate(13 3) rotate(89)"/>
+      <use href="#forest-leaf" fill="#88c596" transform="translate(-9 6) rotate(-116)"/>
+      <use href="#forest-leaf" fill="#549975" transform="translate(1 7) rotate(165)"/>
+      <use href="#forest-leaf" fill="#a5d59e" transform="translate(15 7) rotate(137)"/>
+    </g>
+    <g id="forest-floret" fill="#ffc1d1"><circle cy="-5" r="5"/><circle cx="5" cy="-1" r="5" fill="#ffe5df"/><circle cx="3" cy="5" r="5"/><circle cx="-4" cy="4" r="5" fill="#f599b6"/><circle cx="-5" cy="-2" r="5"/><circle r="2.6" fill="#fff1ac"/></g>
+    <g id="forest-bloom"><use href="#forest-floret" transform="translate(-10 6) scale(.7)"/><use href="#forest-floret" transform="translate(10 -6) scale(.8)"/><use href="#forest-floret"/></g>
+  </defs>
+  <path fill="#669d85" opacity=".68" d="M9 226Q94 170 229 213Q281 180 351 226Q186 252 9 226"/>
+  <path fill="#92bf85" d="M24 228Q170 180 339 228Q182 242 24 228"/>
+  <ellipse cx="181" cy="221" rx="57" ry="6" fill="#365f56" opacity=".42"/>
+  <g transform="translate(180 221) scale(${scale}) translate(-180 -221)">
+    ${branches}
+    <path d="M150 222Q174 211 166 151L142 93Q173 122 179 144Q188 113 211 94Q182 141 189 194Q189 215 211 222L180 218Z" fill="url(#forest-bark)"/>
+    <path d="M173 208Q182 174 173 150" stroke="#654348" fill="none" stroke-width="2"/>
+    <g class="forest-crown">${leaves}${flowers}</g>
+  </g>`;
+  return el('section',{class:'card forest-card','aria-labelledby':'forest-title'},
+    el('h2',{id:'forest-title'},'Forest'),
+    el('div',{class:'forest-line'},el('strong',{},'Level '+level),el('span',{},(step-progress)+' XP to level '+(level+1))),
+    art,
+    el('progress',{max:step,value:progress,'aria-label':'XP toward next forest level'}),
+    el('div',{class:'forest-line'},el('span',{},progress+' / '+step+' XP'),el('strong',{},today+' XP today')));
+}
 function miniGarden(habits,due,day){
   const {el}=UI;
   const done=due.filter(h=>h.log[day]).length;
@@ -273,6 +326,7 @@ UI.page('home', 'Home', () => {
       kpi('Best current streak',streak,'flame'),
       kpi('Study hours, 7 days',(Study.minutes(today)/60).toFixed(1),'study'),
       card('Today’s priorities', 'wide', form, items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, 'No tasks yet. Add your first one above.')),
+      forestCard(habits,today),
       miniGarden(habits,due,today),
       card('Upcoming tasks', '', next.length ? el('ul', {}, next.map(t => el('li', {}, el('span', {}, t.title), el('small', {}, t.date))))
         : el('a', { href: '#tasks', style: 'color:inherit' }, 'Plan a task')), card('Study', 'orange', el('div', { class: 'big' }, topics.filter(t => t.next && t.next <= today).length),

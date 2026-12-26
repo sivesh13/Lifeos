@@ -636,3 +636,15 @@ body.glass{
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
   .mini-plant:hover:not(:active){transform:scale(1.03)}
 }
+
+.glass .forest-card{--panel:#293f47;--tint:#355e6199;display:flex;flex-direction:column;gap:8px;background-image:radial-gradient(ellipse at 50% 62%,#bdd9a826,transparent 69%)}
+[data-theme=light] .glass .forest-card{--panel:#dbede4;--tint:#e1f5e8cc;color:#203536}
+.glass .forest-card h2{margin:0;color:inherit}
+.forest-line{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:.92rem}
+.glass .forest-card .orchard{display:block;width:100%;max-width:420px;height:auto;align-self:center;margin-block:auto}
+.glass .forest-card progress{display:block;width:100%;height:8px;accent-color:#ade1a7}
+@media(prefers-reduced-motion:no-preference){
+ .forest-crown{transform-origin:180px 145px;animation:forestBreeze 7s ease-in-out infinite alternate}
+ @keyframes forestBreeze{from{transform:rotate(-.65deg)}to{transform:rotate(.65deg)}}
+}
+.glass .forest-card progress{max-width:none;appearance:none;border:0;border-radius:10px;overflow:hidden;background:#82989366}.forest-card progress::-webkit-progress-bar{background:transparent}.forest-card progress::-webkit-progress-value{background:#ace1a1;border-radius:10px}.forest-card progress::-moz-progress-bar{background:#ace1a1}
