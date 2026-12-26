@@ -648,3 +648,21 @@ body.glass{
  @keyframes forestBreeze{from{transform:rotate(-.65deg)}to{transform:rotate(.65deg)}}
 }
 .glass .forest-card progress{max-width:none;appearance:none;border:0;border-radius:10px;overflow:hidden;background:#82989366}.forest-card progress::-webkit-progress-bar{background:transparent}.forest-card progress::-webkit-progress-value{background:#ace1a1;border-radius:10px}.forest-card progress::-moz-progress-bar{background:#ace1a1}
+
+.glass .water-card{--panel:#263e58;--tint:#38587d80;display:flex;flex-direction:column;gap:10px;align-items:center;background-image:radial-gradient(ellipse at 50% 42%,#65dfff28,transparent 70%)}
+[data-theme=light] .glass .water-card{--panel:#dceefa;--tint:#dbf2ffcf;color:#193653}
+.glass .water-card h2,.water-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%;margin:0}
+.water-percent{font:600 1.45rem var(--serif);overflow-wrap:anywhere}
+.glass .water-card .water-art{width:156px;max-width:100%;height:auto;margin-block:auto}
+.water-met .water-art{filter:drop-shadow(0 0 12px #66d7ff60)}
+.water-count{font:600 1.25rem var(--serif);overflow-wrap:anywhere;max-width:100%}
+.water-buttons{display:flex;gap:16px}
+.glass .water-buttons button{border-radius:50%;width:48px;height:48px;padding:0;font-size:1.55rem;background:#c5ecff;color:#173553;border:1px solid #ffffff66}
+.glass .water-buttons button:disabled{opacity:.48}
+.glass .water-foot .home-link{margin:0}
+@media(prefers-reduced-motion:no-preference){
+ .water-height{transition:transform 260ms ease-out}
+ .water-wave{animation:waterDrift 6s ease-in-out infinite alternate}
+ @keyframes waterDrift{to{transform:translateX(-90px)}}
+}
+.glass .water-foot .home-link{padding:8px 12px;min-height:44px;display:inline-flex;align-items:center}

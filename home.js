@@ -180,6 +180,59 @@ function energyCard(day) {
   return card;
 }
 
+function waterCard(day){
+  const {el}=UI, goal=8, sleep=Store.data.days[day]?.sleep;
+  const art=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  art.setAttribute('viewBox','0 0 180 196');
+  art.setAttribute('class','water-art');
+  art.setAttribute('aria-hidden','true');
+  art.innerHTML=`<defs>
+    <linearGradient id="water-wall"><stop stop-color="#d8f6ff" stop-opacity=".65"/><stop offset=".18" stop-color="#a9d7ff" stop-opacity=".12"/><stop offset=".74" stop-color="#eafaff" stop-opacity=".05"/><stop offset="1" stop-color="#cbf3ff" stop-opacity=".6"/></linearGradient>
+    <linearGradient id="water-depth" x2="0" y2="1"><stop stop-color="#74efff"/><stop offset=".45" stop-color="#42b4f2"/><stop offset="1" stop-color="#5869de"/></linearGradient>
+    <clipPath id="water-inside"><path d="M31 26L47 164Q90 182 133 164L149 26Z"/></clipPath>
+  </defs>
+  <ellipse cx="90" cy="180" rx="66" ry="8" fill="#172e52" opacity=".28"/>
+  <path d="M25 20Q90 0 155 20L138 173Q90 193 42 173Z" fill="url(#water-wall)" stroke="#c9ebff" stroke-width="2"/>
+  <g clip-path="url(#water-inside)">
+    <g class="water-height"><g class="water-wave">
+      <path fill="#9feaff" d="M0 0q30 -10 60 0t60 0t60 0t60 0t60 0t60 0v180H0Z"/>
+      <path fill="url(#water-depth)" d="M0 4q30 11 60 0t60 0t60 0t60 0t60 0t60 0v180H0Z"/>
+      <g fill="#e3fcff" opacity=".65"><circle cx="74" cy="17" r="2.5"/><circle cx="126" cy="31" r="4"/><circle cx="117" cy="43" r="2"/><circle cx="186" cy="22" r="3"/></g>
+    </g></g>
+  </g>
+  <ellipse cx="90" cy="20" rx="65" ry="10" stroke="#e7faff" stroke-width="2" fill="#dcf8ff" fill-opacity=".13"/>
+  <path d="M39 40L50 133M52 144l1 9M141 42l-4 31" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="4" stroke-linecap="round"/>`;
+  const percent=el('strong',{class:'water-percent','aria-hidden':true});
+  const label=el('div',{class:'water-count',role:'status'});
+  const button=(delta,title)=>el('button',{type:'button','aria-label':title,onclick:()=>change(delta)},delta>0?'+':'−');
+  const minus=button(-1,'Remove one glass'),plus=button(1,'Add one glass');
+  const card=el('section',{class:'card water-card','aria-label':'Water today'},
+    el('h2',{},'Water',percent),art,label,el('div',{class:'water-buttons'},minus,plus),
+    el('div',{class:'water-foot'},el('span',{},'Sleep: '+(sleep===0?0:sleep||'–')+' h'),el('a',{href:'#health',class:'home-link'},'Log health')));
+  function paint(){
+    const n=Store.data.days[day]?.water||0;
+    const pct=Math.round(n/goal*100);
+    percent.textContent=pct+'%';
+    label.textContent=n+' / '+goal+' glasses';
+    label.setAttribute('aria-label',n+' glasses today, target '+goal+', '+pct+' percent');
+    card.classList.toggle('water-met',n>=goal);
+    art.querySelector('.water-height').style.transform='translateY('+(n?170-132*Math.min(n/goal,1):185)+'px)';
+    minus.disabled=!n||!!Store.error;
+    plus.disabled=n>=Number.MAX_SAFE_INTEGER||!!Store.error;
+  }
+  function change(delta){
+    const key=Store.today();
+    if(Store.error)return;
+    const record=Store.data.days[key]||{}, next=(record.water||0)+delta;
+    if(next<0||!Number.isSafeInteger(next)){UI.render();return;}
+    Store.data.days[key]={...record,water:next};
+    if(!Store.save()||key!==day){UI.render();return;}
+    paint();
+    if(minus.disabled&&delta<0)plus.focus({preventScroll:true});
+  }
+  paint();
+  return card;
+}
 function forestCard(habits,day){
   const {el}=UI, xp=Habits.totalXP(habits,day), step=200;
   const level=1+Math.floor(xp/step), progress=xp%step;
@@ -331,8 +384,7 @@ UI.page('home', 'Home', () => {
       card('Upcoming tasks', '', next.length ? el('ul', {}, next.map(t => el('li', {}, el('span', {}, t.title), el('small', {}, t.date))))
         : el('a', { href: '#tasks', style: 'color:inherit' }, 'Plan a task')), card('Study', 'orange', el('div', { class: 'big' }, topics.filter(t => t.next && t.next <= today).length),
         el('p', {}, 'revisions due'), el('a', { href: '#study', class: 'home-link' }, 'Open Study')),
-      card('Health today', 'pink', el('p', {}, 'Water: ' + (Store.data.days[today]?.water || 0) + ' glasses'),
-        el('p', {}, 'Sleep: ' + (Store.data.days[today]?.sleep === 0 ? 0 : Store.data.days[today]?.sleep || '–') + ' h'), el('a', { href: '#health', class: 'home-link' }, 'Log health')),
+      waterCard(today),
       card('Goals', '', Store.data.goals.length ? el('ul', {}, Store.data.goals.slice(0, 4).map(g => el('li', {}, el('span', {}, g.title),
         el('progress', { 'aria-label':'Milestones completed for '+g.title, max: g.milestones.length || 1, value: g.milestones.filter(m => m.done).length })))) : el('a', { href: '#goals', style: 'color:inherit' }, 'Set a goal')),
       card('Life balance', 'full', Balance.latest() ? Balance.wheel(Balance.latest()[1]) : el('a', { href: '#balance', style: 'color:inherit' }, 'Rate your life areas')))
