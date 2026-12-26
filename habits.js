@@ -36,11 +36,12 @@
       el('button', { 'aria-label': 'Next', disabled: atEnd, onclick: forward }, '›'));
 
     const sorted = [...habits].sort((a, b) => Habits.categories.indexOf(a.category) - Habits.categories.indexOf(b.category));
+    const stats=new Map(sorted.map(h=>[h,Habits.stats(h,today)]));
     const rows = sorted.map(h => el('tr', {},
       el('th', {}, h.name, el('small', { class: 'muted' }, h.category + (h.target ? ', ' + Habits.count(h, days[0]) + '/' + h.target : ''))),
       days.map(d => el('td', {}, el('button', { class: 'tick' + (h.log[d] ? ' on' : ''), disabled: d > today || !Habits.due(h, d), 'aria-pressed': String(!!h.log[d]),
         'aria-label': h.name + ' ' + d, onclick: () => Habits.toggle(h, d) }, !Habits.due(h, d) ? '–' : h.log[d] ? '✓' : ''))),
-      el('td', {}, Habits.current(h, today) + (h.target ? ' wk' : '')), el('td', {}, Habits.longest(h) + (h.target ? ' wk' : '')), el('td', {}, Habits.percent(h, today) + '%'),
+      el('td', {}, stats.get(h).current + (h.target ? ' wk' : '')), el('td', {}, stats.get(h).longest + (h.target ? ' wk' : '')), el('td', {}, stats.get(h).percent + '%'),
       el('td', { class: 'acts' },
         el('button', { onclick: () => { editing = h.id; UI.render(); scrollTo(0, 0); } }, 'Edit'),
         el('button', { onclick: () => { if (confirm('Delete "' + h.name + '" and its history?')) { habits.splice(habits.indexOf(h), 1); if (Store.save()) editing = ''; UI.render(); } } }, 'Delete'))));
@@ -51,6 +52,7 @@
 
     const now = Habits.date(today), first = new Date(now.getFullYear(), now.getMonth() + month, 1, 12);
     const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    if (selected && !habits.some(h=>h.id===selected)) selected='';
     const shown = habits.filter(h => !selected || h.id === selected);
     const pick = el('select', { 'aria-label': 'Calendar habit', onchange: e => { selected = e.target.value; UI.render(); } },
       el('option', { value: '' }, 'All habits'), habits.map(h => el('option', { value: h.id }, h.name)));

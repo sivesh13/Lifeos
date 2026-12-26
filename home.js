@@ -64,8 +64,12 @@ UI.page('home', 'Home', () => {
 
   const due = habits.filter(h => Habits.due(h, today));
   const next = tasks.filter(t => !t.done && t.date > today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  const daily = habits.filter(h => !h.target), pool = daily.length ? daily : habits;
-  const streak = pool.length ? Math.max(...pool.map(h => Habits.current(h, today))) + (daily.length ? ' days' : ' weeks') : '–';
+  const best = [null,null];
+  for (const h of habits) {
+    const i = h.target ? 1 : 0;
+    best[i]=Math.max(best[i] || 0,Habits.current(h,today));
+  }
+  const streak=best.map((n,i)=>n===null?'':n+' '+(i?'week':'day')+(n===1?'':'s')).filter(Boolean).join(' / ') || '–';
   const kpi = (label, value, cls = '') => el('section', { class: 'card kpi ' + cls }, el('div', { class: 'big' }, value), el('div', {}, label));
 
   return [

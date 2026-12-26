@@ -107,6 +107,10 @@
     });
     if (Store.error || Store.warning) view.prepend(el('p', { class: 'card warn', role: 'alert' }, Store.error || Store.warning));
     if (restore) restore();
+    if (changed) {
+      const target=[...view.querySelectorAll('[data-tick]')].find(n=>n.dataset.tick===changed);
+      target?.focus({preventScroll:true});
+    }
     if (id==='home' && !matchMedia('(prefers-reduced-motion: reduce)').matches && view.animate) {
       if (!restore) {
         view.animate([{opacity:.65,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:200});
@@ -116,7 +120,6 @@
       if (changed) {
         const box=[...view.querySelectorAll('[data-tick]')].find(n=>n.dataset.tick===changed);
         box?.animate([{transform:'scale(.78)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:200});
-        box?.focus({preventScroll:true});
       }
     }
     changed=null;
@@ -128,7 +131,10 @@
     start() {
       addEventListener('hashchange', render);
       const view = document.getElementById('view');
-      view.addEventListener('change',e=>{ changed=e.target.dataset.tick; },true);
+      view.addEventListener('change',e=>{
+        changed=e.target.dataset.tick;
+        queueMicrotask(()=>{changed=null;});
+      },true);
       view.addEventListener('input', e=>{ if(e.target.form) e.target.form.dirty=true; else e.target.dirty=true; });
       view.addEventListener('submit', e=>{
         submitting=e.target;
@@ -138,6 +144,7 @@
       addEventListener('storage', e=>{
         if(e.key!==null && e.key!==Store.key) return;
         if(e.storageArea && e.storageArea!==localStorage) return;
+        if(e.key===Store.key && e.newValue===Store.original && e.newValue!==null) return;
         Store.read();
         render();
       });

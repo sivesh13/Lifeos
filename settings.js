@@ -5,19 +5,21 @@ UI.page('settings', 'Settings', () => {
 
   const file = el('input', { 'data-recovery':true, type: 'file', accept: '.json,application/json', 'aria-label': 'Import backup', onchange: async e => {
     try {
-      const obj = Store.clean(JSON.parse(await e.target.files[0].text()));
-      const missing = ['habits','topics','sessions','workouts','meals','goals','days','balance'].filter(k=>Object.keys(Store.data[k]).length && !Object.keys(obj[k]).length);
-      const note = missing.length ? '\nThis will empty: '+missing.join(', ') : '';
-      if (confirm('Replace all current data with this backup?'+note)) {
+      const file=e.target.files[0];
+      if (!file) return;
+      const {next,missing,empty,counts}=Store.inspect(JSON.parse(await file.text()));
+      if (missing.length && !confirm('Incomplete backup. Missing sections will reset to defaults: '+missing.join(', ')+'. Continue to review?')) return;
+      const note=empty.length ? '\nWill clear: '+empty.join(', ') : '';
+      if (confirm('Replace all current data? Current -> backup\n'+counts.join('\n')+note)) {
         if (Store.original != null) {
           exportData('before-import-');
           if (!confirm('Check Downloads for the before-import backup. Continue only if you have saved it.')) return;
         }
-        if (Store.replace(obj)) { document.querySelectorAll('[data-field]').forEach(n=>n.dirty=false); alert('Backup restored.'); }
+        if (Store.replace(next)) { document.querySelectorAll('[data-field]').forEach(n=>n.dirty=false); alert('Backup restored.'); }
         UI.render();
       }
     } catch (err) { alert('Import failed: ' + err.message); }
-    e.target.value = '';
+    finally { e.target.value = ''; }
   } });
   const exportData = (prefix = "") => {
     const url = URL.createObjectURL(new Blob([Store.error ? Store.original : JSON.stringify(Store.data, null, 2)], { type: 'application/json' }));

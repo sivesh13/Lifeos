@@ -19,7 +19,7 @@ const Store = (() => {
   function check(ok, where) {
     if (!ok) throw Error('Invalid Life OS data: ' + where);
   }
-  function clean(d) {
+  function clean(d, importing=false) {
     check(object(d) && d.version === 1 && object(d.settings) && Array.isArray(d.tasks), 'version, settings or tasks');
     const s = d.settings;
     check(optional(s.name,string) && optional(s.vision,string) && optional(s.theme,x=>['dark','light'].includes(x)), 'preferences');
@@ -30,6 +30,10 @@ const Store = (() => {
         string(f.topicId) && [2,20].includes(f.minutes) &&
         range(f.started,1,253402300799999) && date(f.day) &&
         Array.isArray(out.sessions) && !out.sessions.some(s=>s?.id===f.id), 'study timer');
+      if (importing) {
+        check(f.started<=Date.now() && Math.abs(Date.parse(f.day+'T12:00:00Z')-f.started)<=26*3600000,
+          'timer starts in the future or has an inconsistent date');
+      }
     }
     for (const key of collections) {
       const ids = new Set();
@@ -44,6 +48,8 @@ const Store = (() => {
               optional(r.category,string) && optional(r.priority,x=>['High','Medium','Low'].includes(x)),label);
             break;
           case 'habits':
+            if (importing) check(date(r.created) && r.created<=today() && object(r.log) &&
+              Object.keys(r.log).every(k=>k<=today()),label+' (future habit date)');
             check(text(r.name) && optional(r.category,string) && date(r.created) && object(r.log) &&
               Object.entries(r.log).every(([k,v])=>date(k) && bool(v)) &&
               optional(r.target,x=>range(x,0,7)) && optional(r.days,a=>Array.isArray(a) && a.length &&
@@ -74,6 +80,7 @@ const Store = (() => {
         optional(r.water,x=>range(x,0,Number.MAX_SAFE_INTEGER)) &&
         optional(r.sleep,x=>x==='' || (Number.isFinite(x) && range(x*4,0,96))) &&
         optional(r.energy,x=>x==='' || range(x,1,10)) &&
+        optional(r.energyPercent,x=>range(x,0,100)) &&
         optional(r.recovery,x=>x==='' || range(x,1,5)), 'health on '+k);
     }
     for (const [k,r] of Object.entries(out.balance)) {
@@ -82,12 +89,31 @@ const Store = (() => {
     }
     return out;
   }
+  function inspect(obj) {
+    const next = clean(obj,true);
+    const missing=[], empty=[], counts=[];
+    for (const key of [...collections,'days','balance']) {
+      const before=Object.keys(data[key]).length, after=Object.keys(next[key]).length;
+      if (!(key in obj)) missing.push(key);
+      else if (before && !after) empty.push(key);
+      counts.push(key+': '+before+' -> '+after);
+    }
+    for (const key of ['name','vision','theme']) {
+      if (!(key in obj.settings) && data.settings[key]!==blank().settings[key]) missing.push('settings.'+key);
+    }
+    if (data.focusTimer && !next.focusTimer) empty.push('active timer');
+    return {next,missing,empty,counts};
+  }
   function read() {
     error = warning = '';
     raw = undefined;
     try {
       raw = localStorage.getItem(KEY);
       data = raw === null ? blank() : clean(JSON.parse(raw));
+      if (data.focusTimer?.started>Date.now()) {
+        data.focusTimer={...data.focusTimer,started:Date.now(),day:today()};
+        warning='Clock changed. Timer restarted without logging any minutes.';
+      }
     } catch (e) {
       data = blank();
       error = 'Saving paused. '+(raw === undefined ? 'Browser storage is unavailable.' :
@@ -99,9 +125,10 @@ const Store = (() => {
   function write(next) {
     try {
       const encoded = JSON.stringify(clean(next));
-      if (raw === undefined || localStorage.getItem(KEY) !== raw)
-        throw Error('Storage changed or is unavailable. Check the other tab before retrying.');
+      if (raw === undefined) throw Error('Storage is unavailable.');
+      if (localStorage.getItem(KEY) !== raw) return conflict();
       localStorage.setItem(KEY, encoded);
+      if (localStorage.getItem(KEY)!==encoded) return conflict();
       raw = snapshot = encoded;
       data = next;
       error = warning = '';
@@ -112,18 +139,23 @@ const Store = (() => {
       return false;
     }
   }
+  function conflict(){
+    read();
+    warning='Another tab changed Life OS. The latest saved version is loaded. Check your changes before retrying.';
+    return false;
+  }
   return {
     get data(){ return data; },
     get error(){ return error; },
     get warning(){ return warning; },
     get original(){ return raw; },
     get key(){ return KEY; },
-    read, today, clean,
+    read, today, clean, inspect,
     save(){
       if (error) { data = JSON.parse(snapshot); return false; }
       return write(data);
     },
-    replace(obj){ return write(clean(obj)); },
+    replace(obj){ return write(clean(obj,true)); },
     reset(){ return write(blank()); },
     id(){
       let id;
