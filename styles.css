@@ -533,3 +533,74 @@ body.glass{
   .glass #daily-energy{appearance:auto}
   .energy-ticks{display:none}
 }
+
+/* Habit Garden. The weekly table and today's tiles share one log. */
+.garden{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.glass .garden-tile{
+  position:relative;isolation:isolate;grid-column:auto;padding:0;overflow:hidden;
+  --tint:#272338a8;--panel:#302b43;--film:linear-gradient(145deg,#ffffff0c,transparent);
+  background-color:var(--panel);border-color:var(--edge)
+}
+.glass .garden-tile.logged{border-color:var(--bloom);box-shadow:inset 0 -6px 24px #ffffff0c,0 6px 22px #130e2644}
+.glass .garden-tile.resting .botanical{opacity:.48;filter:saturate(.45)}
+.botanical,.garden-wave{position:absolute;pointer-events:none;z-index:-1}
+.botanical{bottom:0;right:0;width:67%;height:81%;filter:drop-shadow(0 3px 6px #1c0b3b4a)}
+.garden-wave{bottom:0;left:0;width:100%;height:var(--rise);color:var(--bloom);opacity:.7}
+.glass .garden-tile button.garden-toggle{
+  display:flex;align-items:stretch;justify-content:space-between;flex-direction:column;gap:64px;
+  height:100%;width:100%;padding:12px 14px 20px;min-height:clamp(236px,17vw,320px);
+  text-align:left;border:0;border-radius:21px;font-weight:400;color:#fff8ef;
+  background:linear-gradient(85deg,#171423a6,transparent 69%),linear-gradient(transparent 57%,#16152745)
+}
+.glass .garden-toggle:disabled{opacity:.8}
+.garden-top,.garden-streak{display:flex;align-items:center;gap:10px}
+.garden-top{padding-right:35px}
+.garden-streak{gap:3px;font-size:.88rem;font-weight:600}
+.garden-streak svg{color:#ffbf78}
+.garden-ring{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;font-size:1.25rem;color:var(--bloom);font-weight:bold}
+.garden-ring:before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(var(--bloom) var(--fill),#eee5ff42 0);
+  -webkit-mask:radial-gradient(closest-side,transparent 77%,black 81%);
+  mask:radial-gradient(closest-side,transparent 77%,black 81%)}
+.logged .garden-ring{filter:drop-shadow(0 0 5px var(--bloom))}
+.garden-copy{display:grid;gap:5px;width:74%;text-shadow:0 2px 5px #141026,0 0 9px #141026;overflow-wrap:anywhere}
+.garden-copy strong{font:600 clamp(1.26rem,1.5vw,1.84rem)/1.08 var(--serif)}
+.glass .garden-tile button.garden-more{position:absolute;top:6px;right:4px;width:44px;height:44px;min-height:44px;border:none;background:none;color:inherit;font-size:1.46rem;padding:0}
+.garden-actions{position:absolute;right:8px;top:52px;min-width:108px;padding:6px;background:var(--panel);border:1px solid var(--edge);border-radius:16px;box-shadow:0 6px 16px #14102366}
+.garden-actions button{width:100%}
+.garden-actions button+button{margin-top:5px}
+.glass .garden-tile button:focus-visible{outline-offset:-4px}
+.glass .garden-tile:focus-within{z-index:3}
+[data-theme=light] .glass .garden-tile{--panel:#efe9f5;--tint:#fffbf7a6}
+[data-theme=light] .glass .garden-tile button.garden-toggle{background:linear-gradient(75deg,#fffdf3bb,transparent 72%);color:#261e36}
+[data-theme=light] .garden-copy{text-shadow:0 0 5px #fff,0 0 9px #fff}
+[data-theme=light] .garden-ring{filter:brightness(.63)}
+[data-theme=light] .garden-streak svg{color:#994628}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass .garden-tile{background-color:var(--tint)}
+}
+@media(min-width:1480px){
+  .glass[data-screen=habits] .grid>.garden-week{grid-column:span 8}
+  .glass[data-screen=habits] .grid>.garden-month{grid-column:span 4}
+}
+@media(max-width:1479px){.garden{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:1220px){.garden{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:960px){.garden{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:740px){
+  .garden{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .glass .garden-tile button.garden-toggle{padding:8px 10px 14px;min-height:clamp(176px,48vw,232px);gap:45px}
+  .garden-ring{width:30px;height:30px;font-size:1rem}
+  .garden-top{gap:6px;min-height:40px}
+  .garden-streak{font-size:.78rem;gap:2px}
+  .garden-copy{font-size:.86rem}
+  .garden-copy strong{font-size:1.25rem}
+  .glass .garden-tile button.garden-more{top:4px;right:0}
+  .botanical{width:65%;height:73%}
+}
+@media(max-width:365px){
+  .garden-top{gap:3px}
+  .garden-streak{font-size:.73rem}
+  .garden-copy strong{font-size:1.1rem}
+  .garden-copy{font-size:.8rem}
+}
+@media(forced-colors:active){.garden-ring{border:2px solid ButtonText;border-radius:50%}}
