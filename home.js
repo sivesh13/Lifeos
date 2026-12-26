@@ -1,4 +1,6 @@
-﻿function focusCard(day) {
+let stopFocusDisplay;
+function focusCard(day) {
+  stopFocusDisplay?.();
   const {el} = UI;
   const f = Store.data.focusTimer;
   const topic = f || Study.focusTopic(day);
@@ -7,18 +9,39 @@
   const status = el('p', {class:'muted', role:'status'});
   const actions = el('div', {class:'focus-actions'});
   if (f) {
-    actions.append(el('button', {class:'primary', onclick:()=>Study.finishFocus(f.id)}, 'Done'));
+    const retry=Study.pending?.id===f.id;
+    actions.append(el('button', {class:'primary', onclick:()=>Study.finishFocus(f.id)}, retry?'Retry save':'Done'));
+    let handle;
+    stopFocusDisplay=()=>{
+      clearTimeout(handle);
+      document.removeEventListener('visibilitychange',resume);
+      window.removeEventListener('pageshow',resume);
+    };
+    function resume(){
+      if (!clock.isConnected) return stopFocusDisplay();
+      clearTimeout(handle);
+      if (!document.hidden) tick();
+    }
     function tick() {
       const seconds = Math.ceil(Study.remaining(f)/1000);
       const label = [Math.floor(seconds/60),seconds%60].map(x=>String(x).padStart(2,'0')).join(':');
       if (clock.textContent!==label) clock.textContent=label;
-      const hint = seconds ? 'Tap Done to log whole minutes.' : 'Session complete. Tap Done to save.';
+      const hint = retry ? 'Time held in this tab. Retry before reloading.' :
+        seconds ? 'Tap Done to log whole minutes.' : 'Session complete. Tap Done to save.';
       if (status.textContent!==hint) status.textContent=hint;
       clock.classList.toggle('finished',seconds===0);
-      if (seconds) setTimeout(()=>{ if(clock.isConnected) tick(); }, 500);
+      if (seconds && !retry) handle=setTimeout(resume,500);
+      else stopFocusDisplay();
     }
+    document.addEventListener('visibilitychange',resume);
+    window.addEventListener('pageshow',resume);
     tick();
   } else {
+    status.textContent=topic?.next ? (topic.next===day?'Revision due today':'Ready for review') :
+      topic ? 'New topic' : 'Small steps still count.';
+    if (!topic && Store.data.topics.some(t=>t.next && t.next<=day)) {
+      status.append(' ',el('a',{href:'#study',style:'color:inherit'},'Record recall in Study'));
+    }
     actions.append(
       el('button', {class:'primary', onclick:()=>Study.startFocus(20,topic)}, UI.icon('play'), 'Start studying'),
       el('button', {onclick:()=>Study.startFocus(2,topic)}, 'Just 2 minutes'));
@@ -95,4 +118,5 @@ UI.page('home', 'Home', () => {
       card('Life balance', 'full', Balance.latest() ? Balance.wheel(Balance.latest()[1]) : el('a', { href: '#balance', style: 'color:inherit' }, 'Rate your life areas')))
   ];
 });
+
 

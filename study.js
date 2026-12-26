@@ -1,39 +1,55 @@
 const Study = {
+  clock:null,
+  pending:null,
   focusTopic(day) {
-    const topics = Store.data.topics;
-    return topics.filter(t=>t.next && t.next<=day)
-      .sort((a,b)=>a.next.localeCompare(b.next))[0] || topics.find(t=>!t.studied);
+    const {topics,sessions}=Store.data;
+    const done=new Set(sessions.filter(s=>s.date===day && s.topicId).map(s=>s.topicId));
+    const choices=topics.filter(t=>!done.has(t.id));
+    return choices.filter(t=>t.next && t.next<=day)
+      .sort((a,b)=>a.next.localeCompare(b.next))[0] || choices.find(t=>!t.studied);
   },
   daysThisMonth(day) {
     return new Set(Store.data.sessions.map(s=>s.date)
       .filter(d=>d.slice(0,7)===day.slice(0,7) && d<=day)).size;
   },
   startFocus(minutes, topic) {
-    if (Store.error || Store.data.focusTimer) return;
+    if (Store.error || Store.data.focusTimer || ![2,20].includes(minutes)) return;
+    this.pending=null;
+    const started=Date.now();
     Store.data.focusTimer = {
-      id: Store.id(), started: Date.now(), day: Store.today(), minutes,
-      topicId: topic?.id || '', subject: topic?.subject || 'General study', name: topic?.name || ''
+      id:Store.id(), started, day:Store.today(new Date(started)), minutes,
+      topicId:topic?.id || '', subject:topic?.subject || 'General study', name:topic?.name || ''
     };
-    Store.save();
+    if (Store.save()) this.remaining(Store.data.focusTimer);
     UI.render();
   },
   remaining(f) {
-    const elapsed = Math.max(0, Date.now()-f.started);
-    return Math.max(0, f.minutes*60000-elapsed);
+    if (this.pending?.id===f.id) return this.pending.left;
+    // Wall time includes device sleep. A monotonic floor prevents backward
+    // clock adjustments from extending a countdown while the tab stays open.
+    const now=performance.now(), wall=Math.max(0,Date.now()-f.started);
+    const last=this.clock;
+    const elapsed=last?.id===f.id && last.started===f.started
+      ? Math.max(wall,last.elapsed+(now-last.at)) : wall;
+    this.clock={id:f.id,started:f.started,elapsed,at:now};
+    return Math.max(0,f.minutes*60000-elapsed);
   },
   finishFocus(id) {
-    const data = Store.data, f = data.focusTimer;
+    const data=Store.data, f=data.focusTimer;
     if (Store.error || !f || f.id!==id) return;
-    const minutes = f.minutes - Math.ceil(this.remaining(f)/60000);
-    if (!minutes && !confirm('Less than a minute elapsed. End without logging time?')) return;
+    const left=this.remaining(f);
+    const minutes=f.minutes-Math.ceil(left/60000);
+    if (!minutes && this.pending?.id!==id && !confirm('Less than a minute elapsed. End without logging time?')) return;
     if (minutes) {
-      data.sessions.push({id, subject:f.subject, minutes, date:f.day});
-      const topic = data.topics.find(t=>t.id===f.topicId);
-      // Schedule first study only. A timed review does not imply successful recall.
+      data.sessions.push({id,subject:f.subject,minutes,date:f.day,topicId:f.topicId});
+      const topic=data.topics.find(t=>t.id===f.topicId);
+      // Only explicit recall actions advance an existing review.
       if (topic && !topic.studied) this.review(topic,false,f.day);
     }
     delete data.focusTimer;
-    Store.save();
+    const saved=Store.save();
+    this.pending=!saved && Store.data.focusTimer?.id===id ? {id,left} : null;
+    this.clock=null;
     UI.render();
   },
   gaps: [1, 3, 7, 14, 30], // days after first study
@@ -115,3 +131,4 @@ UI.page('study', 'Study', () => {
       card('Study sessions', 'wide', log, empty(recent, 'No sessions logged.')),
       card('Hours, last 7 days', '', chart))];
 });
+

@@ -60,7 +60,7 @@ const Store = (() => {
               (r.studied ? (r.next ? r.next>r.studied && range(r.step,0,4) : r.step===5) : !r.next && !r.step),label);
             break;
           case 'sessions':
-            check(text(r.subject) && date(r.date) && range(r.minutes,1,720),label+' (subject, date or minutes)');
+            check(text(r.subject) && date(r.date) && range(r.minutes,1,720) && optional(r.topicId,string),label+' (subject, date, minutes or topic)');
             break;
           case 'workouts':
             check(text(r.type) && date(r.date) && range(r.minutes,1,600),label);
@@ -165,3 +165,4 @@ const Store = (() => {
     }
   };
 })();
+
