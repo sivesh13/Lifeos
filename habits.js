@@ -70,6 +70,8 @@
     }
     return art;
   }
+  Habits.totalXP=(habits,today)=>20*habits.reduce((sum,h)=>sum+Object.keys(h.log).filter(d=>d<=today && h.log[d]).length,0);
+  Habits.miniFlower=(h,day,i)=>flower(Math.max(0,Habits.categories.indexOf(h.category)),Number(!!h.log[day]),'home-'+i);
   function logWithFeedback(h,day,i){
     const before=!!h.log[day], old=document.querySelectorAll('.garden-tile')[i];
     if(!old || Store.error || !Store.data.habits.includes(h))return;
@@ -187,7 +189,7 @@
       UI.render();
     }
     // One reward per recorded habit/date, including entries from earlier versions.
-    const xp=20*habits.reduce((sum,h)=>sum+Object.keys(h.log).filter(d=>d<=today && h.log[d]).length,0);
+    const xp=Habits.totalXP(habits,today);
     const reward=el('div',{class:'full garden-xp',role:'status'},el('strong',{},xp.toLocaleString('en-IN')+' XP'),'Habit total');
     const garden=el('section',{class:'garden full','aria-label':'Today’s habits'},
       sorted.map((h,i)=>gardenTile(h,i,today,stats.get(h),edit,remove)));

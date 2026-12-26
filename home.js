@@ -180,6 +180,38 @@ function energyCard(day) {
   return card;
 }
 
+function miniGarden(habits,due,day){
+  const {el}=UI;
+  const done=due.filter(h=>h.log[day]).length;
+  const xp=Habits.totalXP(habits,day).toLocaleString('en-IN');
+  function toggle(h,i){
+    if(day!==Store.today() || Store.error){UI.render();return;}
+    const wasDone=!!h.log[day];
+    Habits.toggle(h,day);
+    const saved=Store.data.habits.find(item=>item.id===h.id);
+    const row=document.querySelectorAll('.mini-plant')[i];
+    if(!saved || !row || !!saved.log[day]===wasDone)return;
+    const note=el('span',{class:'xp-note',role:'status'},wasDone?'−20 XP':'+20 XP');
+    row.append(note);
+    setTimeout(()=>note.remove(),900);
+    const art=row.querySelector('.botanical');
+    if(art.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+      art.animate([{transform:wasDone?'scale(1.1)':'scale(.65)'},{transform:'scale(1)'}],{duration:260,easing:'ease-out'});
+    }
+  }
+  return el('section',{class:'card wide green mini-garden'},
+    el('div',{class:'mini-heading'},el('h2',{},el('a',{href:'#habits'},"Today's habits")),
+      el('strong',{'aria-label':xp+' total habit XP'},xp+' XP')),
+    due.length ? [
+      el('div',{class:'mini-progress'},el('span',{},done+' of '+due.length+' today'),
+        el('progress',{max:due.length,value:done,'aria-label':'Habits completed today'})),
+      el('div',{class:'mini-beds'},due.map((h,i)=>
+        el('label',{class:'mini-plant'+(h.log[day]?' grown':'')},
+          el('input',{type:'checkbox','data-tick':'habit:'+h.id,checked:!!h.log[day],onchange:()=>toggle(h,i)}),
+          el('span',{},h.name,h.target?el('small',{},Habits.count(h,Habits.monday(day))+'/'+h.target+' this week'):[]),
+          Habits.miniFlower(h,day,i))))
+    ] : el('a',{href:'#habits',class:'home-link'},habits.length?'Nothing scheduled today':'Add your first habit'));
+}
 UI.page('home', 'Home', () => {
   const { el } = UI, { settings, tasks, habits, topics } = Store.data, today = Store.today();
   function card(title,cls,...children) {
@@ -211,7 +243,7 @@ UI.page('home', 'Home', () => {
       el('span', {}, t.title), el('small', { class: 'priority', 'data-level':t.priority }, t.priority),
       el('button', { 'aria-label': 'Delete ' + t.title, onclick: () => { if (confirm('Delete "'+t.title+'"?')) { tasks.splice(tasks.indexOf(t), 1); commit(); } } }, '✕')));
 
-  const due = habits.filter(h => Habits.due(h, today));
+  const due = habits.filter(h => Habits.due(h, today) && Habits.start(h)<=today);
   const next = tasks.filter(t => !t.done && t.date > today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
   const best = [null,null];
   for (const h of habits) {
@@ -241,9 +273,7 @@ UI.page('home', 'Home', () => {
       kpi('Best current streak',streak,'flame'),
       kpi('Study hours, 7 days',(Study.minutes(today)/60).toFixed(1),'study'),
       card('Today’s priorities', 'wide', form, items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, 'No tasks yet. Add your first one above.')),
-      card('Today’s habits', 'green', due.length ? el('ul', {}, due.map(h => el('li', {},
-        el('input', { type: 'checkbox', 'data-tick':'habit:'+h.id, checked: !!h.log[today], 'aria-label': h.name, onchange: () => Habits.toggle(h, today) }),
-        el('span', {}, h.name + (h.target ? ' (' + Habits.count(h, Habits.monday(today)) + '/' + h.target + ' this week)' : ''))))) : el('p', {}, el('a', { href: '#habits', class: 'home-link' }, habits.length ? 'Nothing scheduled today' : 'Add your first habit'))),
+      miniGarden(habits,due,today),
       card('Upcoming tasks', '', next.length ? el('ul', {}, next.map(t => el('li', {}, el('span', {}, t.title), el('small', {}, t.date))))
         : el('a', { href: '#tasks', style: 'color:inherit' }, 'Plan a task')), card('Study', 'orange', el('div', { class: 'big' }, topics.filter(t => t.next && t.next <= today).length),
         el('p', {}, 'revisions due'), el('a', { href: '#study', class: 'home-link' }, 'Open Study')),
