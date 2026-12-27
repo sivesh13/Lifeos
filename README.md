@@ -14,41 +14,11 @@ A local-first personal dashboard on GitHub Pages. No build step. All files belon
 
 Use a dedicated project and trusted devices. No project or keys are bundled. Sync sends the dashboard including health entries to your Firebase project. Signing out leaves local data in the browser. Never share passwords, tokens, service account files or backups.
 
-### Set up once on a laptop
-
-1. Open https://console.firebase.google.com/ and create a project on Spark. Leave Analytics off. Do not link billing or upgrade to Blaze.
-2. In Authentication > Get started > Sign-in method, enable Google, choose your support email and save. Under Authentication > Settings > Authorized domains, add sivesh13.github.io without https or a path.
-3. In Firestore Database, create the default Standard database in production mode. Choose a nearby region. Never use test mode.
-4. In Firestore > Rules, replace the default rules with the following in this dedicated project. Change OWNER_EMAIL only in the console to your exact Google email. Publish the rules. Keep your email out of GitHub.
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /lifeos/{uid} {
-      function owner() {
-        return request.auth != null
-          && request.auth.uid == uid
-          && request.auth.token.email_verified == true
-          && request.auth.token.email == "OWNER_EMAIL";
-      }
-      allow get: if owner();
-      allow create, update: if owner()
-        && request.resource.data.keys().hasOnly(['payload'])
-        && request.resource.data.payload is string
-        && request.resource.data.payload.size() <= 900000;
-    }
-  }
-}
-```
-
-5. From Project overview choose the web icon </> (or Project settings > Add app > Web). Register Life OS. Leave Hosting off. Copy the web firebaseConfig object including apiKey, appId and projectId. No code edits or npm installation are needed.
-
 ### Connect each device
 
-1. Start on your most up-to-date device. In Life OS > Settings > Device sync, choose Connect Firebase and paste the web config from your own project. Choose Sign in with Google. Verify the displayed email and project before enabling sync. Wait for Synced.
-2. Repeat with the same config and Google account on the other devices, one at a time. Do not use private browsing. Permit the Google sign-in popup if needed.
-3. Distinct records combine on first connection. Different IDs can produce duplicates even if titles match. On conflicting edits choose Sync now, review both versions and enter 1 for local or 2 for cloud. Cancel leaves the conflict unresolved. The choice applies to the entire record (including a whole habit log or a whole health day). Keep your exports.
+1. Export a backup first. Use your usual Chrome or Safari browser, starting on the device with your most up-to-date records. Use Settings > Device sync > Connect Firebase. This release uses the existing Life OS Web registration in Mumbai. Leave billing off.
+2. Select Sign in with Google, choose the project owner's verified Google account, then tap Enable sync. Review the email and confirm. Wait for Synced. Repeat on each device separately. No Firebase config paste is needed.
+3. Different IDs can produce duplicates. If edits conflict, tap Sync now and choose Keep device or Keep cloud for each record. Cancel leaves the conflict unresolved. One record may include a whole habit history or health day. Keep your exports.
 4. Local saves continue offline. When online the app checks after edits, when returning to the tab and approximately once a minute while visible. For immediate refresh choose Sync now. A reset or restore pauses sync on that browser. Re-enabling combines with cloud data again and can bring back missing records. Sign-out leaves data local and binds future sync on that browser to the original account.
 5. A single versioned JSON snapshot per user is compared inside a Firestore transaction. Sync stops above 900,000 bytes or if quota, access or validation fails. Check Settings for status. Do not rely on sync as your only backup. No background sync while the app is closed.
 
@@ -60,4 +30,6 @@ service cloud.firestore {
 
 ## Maintenance
 
-For a new release update the version in index.html and both daily1 references in sw.js together. Only the shell is cached. Firebase loads on demand. Test with disposable browser profiles and private test data. Never commit data exports.
+For a new release update the version in index.html and both daily2 references in sw.js together. Only the shell is cached. Firebase loads on demand. Test with disposable browser profiles and private test data. Never commit data exports.
+
+Firebase JavaScript SDK 11.10.0 is distributed unchanged from www.gstatic.com in firebase-app.js, firebase-auth.js and firebase-firestore-lite.js. See Firebase-LICENSE.txt. The import map keeps these modules on the same site. Use a current browser with import map support. Google sign-in and cloud sync still require internet.

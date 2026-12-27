@@ -58,8 +58,8 @@ window.LifeSync=(()=>{
     show('Local only for now. '+(e.code||e.message||'Check your connection.')+' Retry in Settings.');
   }
   async function setup(config){
-    const root='https://www.gstatic.com/firebasejs/11.10.0/firebase-';
-    const [app,a,f]=await Promise.all(['app','auth','firestore-lite'].map(n=>import(root+n+'.js')));
+    const root='./firebase-';
+    const [app,a,f]=await Promise.all(['app','auth','firestore-lite'].map(n=>import(root+n+'.js?v=11.10.0')));
     const instance=app.initializeApp(config);
     auth=a.getAuth(instance);
     db=f.getFirestore(instance);
@@ -68,25 +68,42 @@ window.LifeSync=(()=>{
     show(auth.currentUser?'Connected. Sync paused or waiting.':'Ready for Google sign-in.');
     schedule(50);
   }
+  // Public web app identifiers. Firestore rules enforce access.
+  const web={projectId:'life-os-a624d',authDomain:'life-os-a624d.firebaseapp.com',
+    appId:'1:1063947846848:web:418c8ea79ccad1444a5925',
+    apiKey:'AIzaSyBfbtQvZv2HThcxRYEUXLllpoCbBdbQsno'};
+  function choose(title,details,labels){
+    return new Promise(done=>{
+      const {el}=UI;
+      const box=el('dialog',{'aria-label':title,style:'padding:22px;background:#26253a;color:#fff;border:1px solid #817898;border-radius:22px;width:min(90vw,450px);max-height:80vh;overflow:auto;overflow-wrap:anywhere'},
+        el('h2',{style:'color:white'},title),
+        el('p',{style:'white-space:pre-wrap;color:white'},details),
+        el('div',{class:'row'},[...labels,'Cancel'].map((label,i)=>el('button',{class:'primary',onclick:()=>box.close(String(i))},label))));
+      document.body.append(box);
+      box.onclose=()=>{const v=box.returnValue;box.remove();done(v);};
+      box.showModal();
+    });
+  }
   async function connect(){
     try{
       if(!api){
-        const raw=prompt('Paste the Firebase web app config from your own project. Never paste a private key.');
-        if(!raw)return;
-        const pick=k=>raw.match(new RegExp('["\\x27]?'+k+'["\\x27]?\\s*:\\s*["\\x27]([\\w:-]+)["\\x27]'))?.[1];
-        const projectId=pick('projectId'),apiKey=pick('apiKey'),appId=pick('appId');
-        if(!/^[a-z][a-z0-9-]{4,29}$/.test(projectId||'')||!apiKey||!appId)throw Error('Missing projectId, apiKey or appId.');
-        if(get('owner')&&!get('owner').startsWith(projectId+'/'))throw Error('Use the original project on this browser.');
-        const config={projectId,apiKey,appId,authDomain:projectId+'.firebaseapp.com'};
-        put('config',json(config));
-        await setup(config);
+        if(get('owner')&&!get('owner').startsWith(web.projectId+'/'))throw Error('This browser belongs to a different project.');
+        show('Connecting to Firebase...');
+        put('config',json(web));
+        await setup(web);
         return;
       }
-      if(!auth.currentUser)await api.signInWithPopup(auth,new api.GoogleAuthProvider());
+      if(!auth.currentUser){
+        await api.signInWithPopup(auth,new api.GoogleAuthProvider());
+        show('Signed in as '+auth.currentUser.email+'. Review before syncing.');
+        return;
+      }
       if(get('enabled')!=='yes'){
         const owner=auth.app.options.projectId+'/'+auth.currentUser.uid;
         if(get('owner')&&get('owner')!==owner)throw Error('Sign out and use the original Google account.');
-        if(!confirm('Sync all local Life OS data, including health logs, with '+auth.currentUser.email+' in '+auth.app.options.projectId+'? Use only your own secured project. Export a backup first.'))return;
+        const account=auth.currentUser;
+        const answer=await choose('Enable device sync?', 'Sync this browser’s Life OS records, including health logs, with '+account.email+' in '+web.projectId+'? Export a backup first.',['Enable sync']);
+        if(answer!=='0'||account!==auth.currentUser)return;
         put('owner',owner);
         put('enabled','yes');
 
@@ -94,11 +111,11 @@ window.LifeSync=(()=>{
       await run(true);
     }catch(e){failure(e);}
   }
-  function resolve(path,local,remote){
-    const display=x=>x===undefined?'Deleted':json(x).slice(0,500);
-    const pick=prompt('Two edits to '+path+'. Enter 1 for this device or 2 for cloud. Cancel pauses sync.\n1. '+display(local)+'\n2. '+display(remote));
-    if(pick==='1')return local;
-    if(pick==='2')return remote;
+  async function resolve(path,local,remote){
+    const display=x=>x===undefined?'Deleted':json(x);
+    const pick=await choose('Choose which edit to keep',path+'\n\nThis device: '+display(local)+'\n\nCloud: '+display(remote),['Keep device','Keep cloud']);
+    if(pick==='0')return local;
+    if(pick==='1')return remote;
     throw Error('Conflict unresolved.');
   }
   async function run(manual){
@@ -126,10 +143,17 @@ window.LifeSync=(()=>{
       const remote=snap.exists()?decode(blob):Store.blank();
       const base=saved?decode(saved):Store.blank();
       const local=initial?decode(initial):Store.blank();
-      const merged=mergeLife(base,local,remote,(...args)=>{
+      const conflicts=[];
+      let merged=mergeLife(base,local,remote,(...args)=>{
         if(!manual)throw Error('Conflicting edits. Tap Sync now to review.');
-        return resolve(...args);
+        conflicts.push(args);
+        return args[1];
       });
+      if(conflicts.length){
+        const decisions=[];
+        for(const args of conflicts)decisions.push(await resolve(...args));
+        merged=mergeLife(base,local,remote,()=>decisions.shift());
+      }
       const payload=json(Store.clean(merged,true));
       if(new Blob([payload]).size>900000)throw Error('Cloud size limit approached. Export a backup.');
       if(!current())return schedule();
@@ -158,7 +182,7 @@ window.LifeSync=(()=>{
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule(200);});
   setInterval(()=>{if(!document.hidden)schedule(100);},60000);
   async function boot(){
-    try{const config=get('config');if(config)await setup(JSON.parse(config));}
+    try{const config=get('config');if(config&&JSON.parse(config).projectId===web.projectId)await setup(web);}
     catch(e){failure(e);}
   }
   boot();
