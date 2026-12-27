@@ -657,6 +657,33 @@ UI.page('home', 'Home', () => {
 
   const due = habits.filter(h => Habits.due(h, today) && Habits.start(h)<=today);
   const next = tasks.filter(t => !t.done && t.date > today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  const minimal=settings.minimumDay===today;
+  const toggle=el('button',{class:'day-switch','aria-pressed':String(minimal),onclick:()=>{
+    if(form.dirty && !confirm('Discard the unfinished task?'))return;
+    form.dirty=false;
+    if(!minimal){settings.minimumTask='';settings.minimumHabit='';}
+    settings.minimumDay=minimal?'':today;
+    Store.save(); UI.render();
+  }},minimal?'Full dashboard':'Minimum day');
+  if(minimal){
+    const task=list.find(t=>t.id===settings.minimumTask) ||
+      list.filter(t=>!t.done).sort((a,b)=>rank[a.priority]-rank[b.priority])[0] || list[0];
+    const habit=due.find(h=>h.id===settings.minimumHabit) || due.find(h=>!h.log[today]) || due[0];
+    const row=(name,checked,change)=>el('label',{class:'small-step'},
+      el('input',{type:'checkbox',checked,onchange:()=>{change();commit();}}),name);
+    const studied=Store.data.sessions.some(s=>s.date===today);
+    return [el('header',{class:'row ends'},el('h1',{},'Minimum day'),toggle),
+      el('div',{class:'grid minimum-grid'},focusCard(today),
+        card('One task','',task?row(task.title,task.done,()=>{
+          settings.minimumTask=task.id; task.done=!task.done;task.doneAt=task.done?today:'';
+        }):form),
+        card('One habit','',habit?row(habit.name,!!habit.log[today],()=>{
+          settings.minimumHabit=habit.id;
+          if(habit.log[today])delete habit.log[today];else habit.log[today]=true;
+        }):el('p',{},'No habits due today.')),
+        el('p',{class:'card full gentle',role:'status'},studied&&(!task||task.done)&&(!habit||habit.log[today])?
+          'Enough for today. Take a moment for yourself.':'Even two minutes count today.'))];
+  }
   const streak=bestStreak(habits,today);
   const percent=list.length ? Math.round(done/list.length*100) : 0;
   const kpi=(label,value,key)=>el('section',{class:'card kpi '+key},
@@ -670,7 +697,7 @@ UI.page('home', 'Home', () => {
         el('p',{},new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))),
       el('div',{class:'status-stack'},
         el('p',{class:'card vision'},settings.vision?'“'+settings.vision+'”':'Add your vision line in Settings.'),
-        pill('tasks',list.length?done+' of '+list.length+' tasks done':'No tasks due'),
+        toggle, pill('tasks',list.length?done+' of '+list.length+' tasks done':'No tasks due'),
         pill('habits',due.length?due.filter(h=>h.log[today]).length+' of '+due.length+' habits':'No habits due'))),
     el('div',{class:'grid'},
       focusCard(today),
@@ -678,7 +705,7 @@ UI.page('home', 'Home', () => {
       kpi('Completed today',list.length?percent+'%':'–','completion'),
       kpi('Tasks done',done+' of '+list.length,'tasks'),
       kpi('Best current streak',streak,'flame'),
-      kpi('Study hours, 7 days',(Study.minutes(today)/60).toFixed(1),'study'),
+      kpi('Study, 7 days',Study.minutes(today)<6?Study.minutes(today)+' min':(Study.minutes(today)/60).toFixed(1)+' h','study'),
       card('Today’s priorities', 'wide day-plan', form, items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, 'No tasks yet. Add your first one above.')),
 
       miniGarden(habits,due,today),

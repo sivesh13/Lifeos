@@ -2,6 +2,11 @@ const UI = (() => {
   let changed=null;
   const pages = Object.create(null);
   let current, day, submitting;
+  const parked=new Map();
+  function clearDrafts(){
+    parked.clear();
+    document.querySelectorAll('form,[data-field]').forEach(n=>n.dirty=false);
+  }
   function preserve(view) {
     const drafts = new Map();
     for (const form of view.querySelectorAll('form[data-draft]')) {
@@ -163,7 +168,9 @@ const UI = (() => {
     nav.querySelectorAll('a').forEach((a,i)=>a.prepend(icon(keys[i])));
     more.prepend(icon('more'));
     nav.prepend(el('div',{class:'wordmark'},icon('habits')));
-    const restore = current===id ? preserve(view) : null;
+    if(current && current!==id) parked.set(current,preserve(view));
+    const restore = current===id ? preserve(view) : parked.get(id);
+    parked.delete(id);
     current=id;
     day=Store.today();
     view.replaceChildren(...pages[id].render());
@@ -198,7 +205,7 @@ const UI = (() => {
     if (Store.warning) alert(Store.warning);
   }
   return {
-    el, card, render, icon,
+    el, card, render, icon, clearDrafts,
     page(id, label, fn) { pages[id] = { label, render: fn }; },
     start() {
       installTips();
@@ -227,6 +234,7 @@ const UI = (() => {
         if(e.key!==null && e.key!==Store.key) return;
         if(e.storageArea && e.storageArea!==localStorage) return;
         if(e.key===Store.key && e.newValue===Store.original && e.newValue!==null) return;
+        if(e.key===null || e.newValue===null) clearDrafts();
         Store.read();
         render();
       });

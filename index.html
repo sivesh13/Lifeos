@@ -4,24 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Life OS</title>
-<link rel="stylesheet" href="styles.css?v=finish7">
+<link rel="stylesheet" href="styles.css?v=daily1">
 </head>
 <body>
 <nav id="nav" aria-label="Main"></nav>
 <main id="view"></main>
-<script src="store.js?v=count1"></script>
-<script src="ui.js?v=dusk3"></script>
-<script src="habits-logic.js?v=4s1"></script>
-<script src="home.js?v=dusk7a"></script>
-<script src="habits.js?v=garden7b"></script>
-<script src="tasks.js?v=tasks7c"></script>
-<script src="study.js?v=study7d"></script>
-<script src="health.js?v=finish7"></script>
-<script src="goals.js?v=finish7"></script>
-<script src="balance.js?v=finish7"></script>
-<script src="analytics.js?v=finish7"></script>
-<script src="settings.js?v=finish7"></script>
-<script>UI.start();</script></body></html>
+<script src="store.js?v=daily1"></script>
+<script src="ui.js?v=daily1"></script>
+<script src="habits-logic.js?v=daily1"></script>
+<script src="home.js?v=daily1"></script>
+<script src="habits.js?v=daily1"></script>
+<script src="tasks.js?v=daily1"></script>
+<script src="study.js?v=daily1"></script>
+<script src="health.js?v=daily1"></script>
+<script src="goals.js?v=daily1"></script>
+<script src="balance.js?v=daily1"></script>
+<script src="analytics.js?v=daily1"></script>
+<script src="settings.js?v=daily1"></script>
+<script src="sync.js?v=daily1"></script>
+<script>
+UI.start();
+if ('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='127.0.0.1' || location.hostname==='localhost')) {
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>console.warn('Offline launch unavailable.'));
+}
+</script></body></html>
 
 
 

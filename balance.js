@@ -23,7 +23,7 @@ const Balance = {
 UI.page('balance', 'Balance', () => {
   const { el, card } = UI, today = Store.today(), latest = Balance.latest();
   const picks = Habits.categories.map(c => {
-    const s = el('select', { 'aria-label': c }, el('option', { value: 0 }, 'Not rated'), Array.from({ length: 10 }, (_, i) => el('option', {}, i + 1)));
+    const s = el('select', { 'data-field':'balance-'+today+c,'aria-label': c }, el('option', { value: 0 }, 'Not rated'), Array.from({ length: 10 }, (_, i) => el('option', {}, i + 1)));
     s.value = (latest && latest[1][c]) || 0;
     return s;
   });
