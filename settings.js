@@ -49,6 +49,7 @@ UI.page('settings', 'Settings', () => {
           }catch(e){alert('Restore stopped. '+e.message);}
         }},'Restore previous copy')),
       window.LifeSync?.panel()||[],
+      window.LifeInstall?.panel()||[],
       card('Reset', 'full reset-panel', el('p',{},'Reset clears the current local dashboard and pauses sync. The cloud copy and one local recovery copy remain. Export first.'),el('button', { 'data-recovery':true, onclick: () => { if (confirm('Delete all Life OS data in this browser?')) { if(Store.reset()){window.LifeSync?.pause(); UI.clearDrafts();} UI.render(); } } }, 'Reset all data')))
   ];
 });

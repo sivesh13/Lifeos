@@ -8,7 +8,17 @@ A local-first personal dashboard on GitHub Pages. No build step. All files belon
 2. Extract the release ZIP. Upload the extracted files together to the Lifeos repository root. Keep all unchanged files. Commit once when ready to publish.
 3. Open https://sivesh13.github.io/Lifeos/ online. Refresh once, then close and reopen the tab. Look for Minimum day. Opening the page online once on each device installs offline support in compatible browsers.
 4. Existing data stays at lifeos:v1. No conversion is required. One extra recovery slot is saved before reset, import or incoming replacement. Clearing browser storage also clears that slot. For a mistaken restore, immediately choose Settings > Restore previous copy. For a lost device, use your separate downloaded JSON.
-5. To undo the release, sign out of sync on each device and export first. Download the previous source at https://github.com/sivesh13/Lifeos/archive/46a8e903b69a6cfd262644f2e7ca02dd57936a0f.zip and upload its original root files over this release. Remove sw.js and sync.js from the repository. Reload online. If necessary unregister the Lifeos service worker without clearing site data. Restore the pre-update JSON only if needed. The old app ignores extra settings. Cloud records remain separate.
+5. To roll back, export a fresh backup first. From https://github.com/sivesh13/Lifeos/tree/0c70cc26af343d4f15aea5eee42872440ef52a4e restore index.html, settings.js, sw.js and README.md together. Close all Life OS windows and reopen online twice so the previous worker takes over. The added icon files, manifest and install.js are unused after rollback. Do not clear site data.
+
+## Install Life OS
+
+Open https://sivesh13.github.io/Lifeos/ online in your normal browser. In Settings, find Life OS app. Wait for Offline launch ready. If the older release is still visible, close all tabs for this site and reopen online.
+
+- Android Chrome or laptop Chrome/Edge. Select Install Life OS in Settings when offered, or use the browser's install menu.
+- iPad Safari. Share > Add to Home Screen > Open as Web App > Add. Check View More if needed.
+- Open the new icon online once. Check your records before editing. A separate browser or standalone window may have its own storage. If it opens empty, keep the original browser data and connect the same Google account from Settings. Wait for Synced.
+- Test offline launch by closing the app, switching off connectivity and opening the icon. Reconnect before testing sync. Local data is separate from the app cache.
+- Updates download automatically. Save unfinished entries before choosing Update and reload. Close other Life OS windows before updating. You can also close all windows and reopen to apply a waiting release.
 
 ## Optional Google sync
 
@@ -30,6 +40,6 @@ Use a dedicated project and trusted devices. No project or keys are bundled. Syn
 
 ## Maintenance
 
-For a new release update the version in index.html and both daily2 references in sw.js together. Only the shell is cached. Firebase loads on demand. Test with disposable browser profiles and private test data. Never commit data exports.
+For a new release update the version in index.html and both install1 references in sw.js together. Only the shell is cached. Firebase loads on demand. Test with disposable browser profiles and private test data. Never commit data exports.
 
 Firebase JavaScript SDK 11.10.0 is distributed unchanged from www.gstatic.com in firebase-app.js, firebase-auth.js and firebase-firestore-lite.js. See Firebase-LICENSE.txt. The import map keeps these modules on the same site. Use a current browser with import map support. Google sign-in and cloud sync still require internet.
