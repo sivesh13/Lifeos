@@ -22,7 +22,7 @@ Open https://sivesh13.github.io/Lifeos/ online in your normal browser. In Settin
 
 ## Optional Google sync
 
-Use a dedicated project and trusted devices. No project or keys are bundled. Sync sends the dashboard including health entries to your Firebase project. Signing out leaves local data in the browser. Never share passwords, tokens, service account files or backups.
+Use a dedicated project and trusted devices. The Firebase Web configuration for the existing Life OS project is bundled in sync.js. It identifies the project. Access depends on Google authentication and Firestore security rules. Sync sends the dashboard including health entries to your Firebase project. Signing out leaves local data in the browser. Never share passwords, tokens, service account files or backups.
 
 ### Connect each device
 
@@ -40,6 +40,6 @@ Use a dedicated project and trusted devices. No project or keys are bundled. Syn
 
 ## Maintenance
 
-For a new release update the version in index.html and both install1 references in sw.js together. Only the shell is cached. Firebase loads on demand. Test with disposable browser profiles and private test data. Never commit data exports.
+For a new release update the version in index.html and both matching release identifiers in sw.js together. Only the shell is cached. Firebase loads on demand. Test with disposable browser profiles and private test data. Never commit data exports.
 
 Firebase JavaScript SDK 11.10.0 is distributed unchanged from www.gstatic.com in firebase-app.js, firebase-auth.js and firebase-firestore-lite.js. See Firebase-LICENSE.txt. The import map keeps these modules on the same site. Use a current browser with import map support. Google sign-in and cloud sync still require internet.
