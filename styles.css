@@ -1165,3 +1165,28 @@ body.glass[data-screen=home] .greeting h1:focus-visible{text-decoration:underlin
 @media (hover:hover) and (pointer:fine) {
   .glass .grid > .card:not(.energy-card):hover{border-color:var(--accent)}
 }
+
+/* Use the actual week panel width, including when a calendar sits beside it. */
+.garden-week .week-caption{display:none}
+.glass .garden-week .pager button{min-width:44px;min-height:44px}
+.garden-week .scroll{container-type:inline-size}
+@container (max-width: 809px){
+  .glass .garden-week .scroll table,.garden-week tbody{display:block;min-width:0;width:100%}
+  .garden-week thead{display:none}
+  .garden-week tbody tr{display:flex;flex-wrap:wrap;row-gap:12px;border-top:1px solid var(--line);padding:16px 0}
+  .glass .garden-week .scroll th:first-child,.garden-week td{padding:0;border:0;min-width:0}
+  .glass .garden-week .scroll th:first-child{
+    position:static;flex:0 0 100%;width:auto;max-width:none;background:transparent;font-size:1.1rem
+  }
+  .garden-week .week-caption{display:block;font-size:.85rem;font-weight:600;margin-bottom:5px}
+  .week-caption small{display:block;font-weight:400;font-size:.82rem}
+  .garden-week .week-day{flex:0 0 calc(100% / 7)}
+  .glass .garden-week .week-day .tick{width:clamp(44px,12cqw,60px);height:46px;margin:0;justify-content:center}
+  .garden-week .week-stat{flex:1 0 30%;padding-top:10px;border-top:1px solid var(--line);font-weight:700}
+  .garden-week .week-stat .week-caption{color:var(--muted);font-weight:400}
+  .garden-week .acts{flex:0 0 100%;text-align:right}
+}
+@container (max-width: 346px){
+  .garden-week .week-day{flex-basis:25%}
+  .garden-week .week-day:nth-child(8){margin-right:25%}
+}

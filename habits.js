@@ -200,9 +200,16 @@
       sorted.map((h,i)=>gardenTile(h,i,today,stats.get(h),edit,remove)));
     const rows = sorted.map((h,i) => el('tr', {},
       el('th', {}, h.name, el('small', { class: 'muted' }, [h.category, h.target ? Habits.count(h, days[0]) + '/' + h.target : ''].filter(Boolean).join(', '))),
-      days.map(d => el('td', {}, el('button', { class: 'tick' + (h.log[d] ? ' on' : ''), disabled: d > today || !Habits.due(h, d), 'aria-pressed': String(!!h.log[d]),
+      days.map(d => el('td', {class:'week-day'},
+        el('span',{class:'week-caption','aria-hidden':true},short(d,{weekday:'short'}),el('small',{},Number(d.slice(8)))),
+        el('button', { class: 'tick' + (h.log[d] ? ' on' : ''), disabled: d > today || !Habits.due(h, d), 'aria-pressed': String(!!h.log[d]),
         'aria-label': h.name + ' ' + d, onclick: () => logWithFeedback(h,d,i) }, !Habits.due(h, d) ? '–' : h.log[d] ? '✓' : ''))),
-      el('td', {}, stats.get(h).current + (h.target ? ' wk' : '')), el('td', {}, stats.get(h).longest + (h.target ? ' wk' : '')), el('td', {}, stats.get(h).percent + '%'),
+      ['Streak','Best','Done'].map((label,index) => {
+        const {current,longest,percent}=stats.get(h);
+        const unit=h.target ? ' wk' : ' d';
+        return el('td',{class:'week-stat'},el('span',{class:'week-caption'},label),
+          [current+unit,longest+unit,percent+'%'][index]);
+      }),
       el('td', { class: 'acts' },
         el('button',{onclick:()=>edit(h)},'Edit'),el('button',{onclick:()=>remove(h)},'Delete'))));
     const table = el('div', { class: 'scroll' }, el('table', {},
