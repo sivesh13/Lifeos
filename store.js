@@ -165,6 +165,17 @@ const Store = (() => {
     get original(){ return raw; },
     get key(){ return KEY; },
     read, today, clean, inspect, blank,
+    energyFor(day){
+      const record=data.days[day];
+      // Old 1–10 ratings are a read-only fallback. Zero percent is a real rating.
+      return record?.energyPercent ?? (Number.isInteger(record?.energy) ? record.energy*10 : null);
+    },
+    saveEnergy(day,value){
+      if(error || !date(day) || day>today() || !range(value,0,100)) return false;
+      if(this.energyFor(day)===value) return true;
+      data.days[day]={...data.days[day],energyPercent:value};
+      return this.save();
+    },
     save(){
       if (error) { data = JSON.parse(snapshot); return false; }
       return write(data);

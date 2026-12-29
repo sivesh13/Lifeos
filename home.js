@@ -121,9 +121,7 @@ function focusCard(day) {
 
 function energyCard(day) {
   const {el}=UI;
-  const record=Store.data.days[day] || {};
-  // Old Health scores stay in their original units. An explicit 0% wins.
-  let stored=record.energyPercent ?? (Number.isInteger(record.energy) ? record.energy*10 : null);
+  let stored=Store.energyFor(day);
   const bands=[
     ['lavender','Rest is productive too.'],
     ['sky','Take it gently. Small steps count.'],
@@ -156,8 +154,7 @@ function energyCard(day) {
     if (day!==Store.today()) { UI.render(); return; }
     const n=slider.valueAsNumber;
     if(n===stored || !Number.isInteger(n) || n<0 || n>100) return;
-    Store.data.days[day]={...Store.data.days[day],energyPercent:n};
-    if(!Store.save() || Store.warning){
+    if(!Store.saveEnergy(day,n) || Store.warning){
       UI.render();
       document.getElementById('daily-energy')?.focus({preventScroll:true});
       return;

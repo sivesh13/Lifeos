@@ -85,3 +85,42 @@ for(const frequency of ['Daily','Weekly','Monthly']){
   assert.equal(Store.data.tasks.length,1);
 }
 console.log('Passed sequential undo after reload for all recurrence types');
+
+const past='2025-01-02', other='2025-01-03';
+const oldBackup=Store.blank();
+const originalDay={energy:7,sleep:7.5,water:4,recovery:3,note:'Walk'};
+oldBackup.days[past]={...originalDay};
+oldBackup.days[other]={energy:''};
+assert.ok(Store.replace(oldBackup));
+const untouched=Store.original;
+assert.equal(Store.energyFor(past),70);
+assert.equal(Store.energyFor(other),null);
+assert.equal(Store.energyFor('2025-01-04'),null);
+assert.ok(Store.saveEnergy(past,70));
+for(const invalid of [-1,101,7.5,'',null,NaN]) assert.equal(Store.saveEnergy(past,invalid),false);
+assert.equal(storage.getItem(Store.key),untouched);
+for(const n of [0,100,73]){
+  assert.ok(Store.saveEnergy(past,n));
+  Store.read();
+  assert.equal(Store.energyFor(past),n);
+  assert.deepEqual(Store.data.days[past],{...originalDay,energyPercent:n});
+  assert.deepEqual(Store.data.days[other],{energy:''});
+}
+const revised=JSON.parse(Store.original);
+assert.ok(Store.replace(JSON.parse(untouched)));
+assert.equal(Store.energyFor(past),70);
+assert.ok(Store.replace(revised));
+assert.equal(Store.energyFor(past),73);
+
+// Exercise only the existing pure merge function, without starting Firebase.
+const merge=new Function(load('sync').split('window.LifeSync=')[0]+';return mergeLife')();
+const cloud=JSON.parse(untouched);
+cloud.days[other].water=6;
+const merged=merge(JSON.parse(untouched),revised,cloud,()=>assert.fail('Unexpected conflict'));
+assert.equal(merged.days[past].energyPercent,73);
+assert.equal(merged.days[other].water,6);
+cloud.days[past].sleep=8;
+const conflicts=[];
+merge(JSON.parse(untouched),revised,cloud,(path,local)=>{conflicts.push(path);return local;});
+assert.deepEqual(conflicts,['days / '+past]);
+console.log('Passed legacy energy, blank, zero, boundaries, preservation, restore and day-level merge checks');
