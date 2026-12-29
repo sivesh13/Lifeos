@@ -25,7 +25,7 @@ window.LifeInstall=(()=>{
   function offer(){
     if(!reg.waiting||!navigator.serviceWorker.controller||notice?.isConnected)return;
     const {el}=UI;
-    notice=el('aside',{class:'card',role:'status',style:'position:relative;z-index:3;margin:12px auto;padding:14px;max-width:540px'},
+    notice=el('aside',{class:'card update-notice',role:'status'},
       el('p',{},'Life OS update ready. Save any unfinished entries before reloading.'),
       el('button',{class:'primary',onclick:()=>{
         if(!reg.waiting){location.reload();return;}
