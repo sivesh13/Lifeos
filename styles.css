@@ -1136,3 +1136,12 @@ body.glass[data-screen=home] .greeting h1:focus-visible{text-decoration:underlin
 .minimum-grid .gentle {text-align:center;font:italic 1.2rem/1.5 Georgia,serif}
 [data-screen=settings] [role=status] {overflow-wrap:anywhere}
 [hidden] {display:none!important}
+
+/* Keep category names in reflowable text at every zoom level. */
+.wheel-layout{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.glass .rating-wheel .wheel-layout .wheel{flex:1 1 280px;min-width:0;max-width:440px}
+.wheel-key{flex:1 1 190px;list-style:none;padding:0;margin:0}
+.wheel-key li{display:flex;align-items:center;gap:10px;padding:6px 0}
+.wheel-key li::before{content:"";background:var(--sector);width:12px;height:12px;border-radius:50%;flex:none}
+.wheel-key span{overflow-wrap:anywhere}
+.wheel-key strong{margin-left:auto}

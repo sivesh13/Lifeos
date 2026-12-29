@@ -8,16 +8,20 @@ const Balance = {
       if (text) n.textContent = text;
       return n;
     };
-    const root = svg('svg', { viewBox: '-60 0 460 260', class: 'wheel', role: 'img', 'aria-label': Habits.categories.map(c => c + ' ' + (ratings[c] || 'not rated')).join(', ') });
+    const root = svg('svg', { viewBox: '0 0 340 260', class: 'wheel', role: 'img', 'aria-label': Habits.categories.map(c => c + ' ' + (ratings[c] || 'not rated')).join(', ') });
     const point = (angle, r) => (170 + r * Math.cos(angle)) + ' ' + (130 + r * Math.sin(angle));
     root.append(svg('circle', { cx: 170, cy: 130, r: 90, fill: 'none', stroke: 'currentColor', opacity: .2 }));
     Habits.categories.forEach((c, i) => {
       const a = (i / 6) * 2 * Math.PI - Math.PI / 2, b = a + Math.PI / 3, r = 9 * (ratings[c] || 0), mid = a + Math.PI / 6;
       if (r) root.append(svg('path', { d: 'M170 130L' + point(a, r) + 'A' + r + ' ' + r + ' 0 0 1 ' + point(b, r) + 'Z', fill: this.colors[i] }));
-      const [x, y] = point(mid, 108).split(' ');
-      root.append(svg('text', { x, y, fill: 'currentColor', 'font-size': 13, 'text-anchor': Math.abs(Math.cos(mid)) < .1 ? 'middle' : Math.cos(mid) > 0 ? 'start' : 'end' }, c + ' ' + (ratings[c] || '–')));
+      const [x,y] = point(mid,110).split(' ');
+      root.append(svg('text',{x,y,fill:'currentColor','font-size':17,'font-weight':650,
+        'text-anchor':'middle','dominant-baseline':'middle'},String(ratings[c] || '–')));
     });
-    return root;
+    const {el}=UI;
+    const key=el('ul',{class:'wheel-key'},Habits.categories.map((c,i)=>
+      el('li',{style:'--sector:'+this.colors[i]},el('span',{},c),el('strong',{},ratings[c] || '–'))));
+    return el('div',{class:'wheel-layout'},root,key);
   }
 };
 UI.page('balance', 'Balance', () => {
