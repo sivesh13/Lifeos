@@ -46,6 +46,6 @@ UI.page('balance', 'Balance', () => {
   return [el('header', {}, el('h1', {}, 'Life balance')),
     el('div', { class: 'grid' },
       card('Rate each area from 1 to 10', 'rating-fields', Habits.categories.map((c, i) => el('label', { class: 'rate' }, el('span',{style:'--sector:'+Balance.colors[i]},c), picks[i])), save),
-      card(latest ? 'Ratings from ' + latest[0] : 'Your wheel', 'wide rating-wheel', latest ? Balance.wheel(latest[1]) : el('p', { class: 'muted' }, 'Save ratings to see the wheel.')),
+      card(latest ? 'Ratings from ' + UI.shortDate(latest[0]) : 'Your wheel', 'wide rating-wheel', latest ? Balance.wheel(latest[1]) : el('p', { class: 'muted' }, 'Save ratings to see the wheel.')),
       card('Average over time', 'full rating-history', history.length ? el('ul', {}, history) : el('p', { class: 'muted' }, 'No history yet.')))];
 });

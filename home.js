@@ -726,7 +726,7 @@ UI.page('home', 'Home', () => {
       miniGarden(habits,due,today),
       forestCard(habits,today),
       breatheCard(),
-      card('Upcoming tasks', 'later-list', next.length ? el('ul', {}, next.map(t => el('li', {}, el('span', {}, t.title), el('small', {}, t.date))))
+      card('Upcoming tasks', 'later-list', next.length ? el('ul', {}, next.map(t => el('li', {}, el('span', {}, t.title), el('small', {}, UI.shortDate(t.date)))))
         : el('a', { href: '#tasks', style: 'color:inherit' }, 'Plan a task')), card('Study', 'orange', el('div', { class: 'big' }, topics.filter(t => t.next && t.next <= today).length),
         el('p', {}, 'revisions due'), el('a', { href: '#study', class: 'home-link' }, 'Open Study')),
       waterCard(today),

@@ -212,6 +212,9 @@ const UI = (() => {
   }
   return {
     el, card, render, icon, clearDrafts,
+    shortDate(key) {
+      return Habits.date(key).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    },
     page(id, label, fn) { pages[id] = { label, render: fn }; },
     start() {
       installTips();
