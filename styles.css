@@ -1170,7 +1170,7 @@ body.glass[data-screen=home] .greeting h1:focus-visible{text-decoration:underlin
 
 /* Use the actual week panel width, including when a calendar sits beside it. */
 .garden-week .week-caption{display:none}
-.glass .garden-week .pager button{min-width:44px;min-height:44px}
+.glass :is(.garden-week,.garden-month) .pager button{min-width:44px;min-height:44px}
 .garden-week .scroll{container-type:inline-size}
 @container (max-width: 809px){
   .glass .garden-week .scroll table,.garden-week tbody{display:block;min-width:0;width:100%}
