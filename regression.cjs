@@ -66,3 +66,22 @@ assert.equal(byDeadline(missing,{date:missing.date,priority:'Medium'}),0);
 assert.ok(byDeadline({date:'2026-01-01',priority:'Low'},missing)<0);
 assert.ok(!Object.hasOwn(missing,'priority'));
 console.log('Passed Tasks deadline order and missing priority fallback');
+
+for(const frequency of ['Daily','Weekly','Monthly']){
+  const day='2026-01-31';
+  Store.data.tasks=[{id:'series',title:'Read',frequency,date:day,done:false}];
+  const active=Store.data.tasks[0];
+  toggle(active,day);
+  const second=active.date;
+  toggle(active,day);
+  assert.ok(Store.save());
+  Store.read();
+  const [series,first,last]=Store.data.tasks;
+  toggle(last,day);
+  assert.equal(series.date,second);
+  assert.equal(series.lastOccurrence,first.id);
+  toggle(first,day);
+  assert.equal(series.date,day);
+  assert.equal(Store.data.tasks.length,1);
+}
+console.log('Passed sequential undo after reload for all recurrence types');

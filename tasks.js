@@ -2,17 +2,30 @@ function byDeadline(a,b) {
   return (a.date || '').localeCompare(b.date || '') || byPriority(a,b);
 }
 
+function canUndoTask(task) {
+  return !task.seriesId || Store.data.tasks.some(t =>
+    t.id === task.seriesId && t.frequency && !t.done && t.lastOccurrence === task.id);
+}
+
+function taskLabel(task) {
+  return task.seriesId ? task.title+' · '+Habits.date(task.date).toLocaleDateString('en-IN',{day:'numeric',month:'short'}) : task.title;
+}
+
 // Keep one active row per series. History contains completions only, never missed dates.
 function toggleTask(task, today) {
   const tasks = Store.data.tasks;
   if (task.seriesId && task.done) {
     const active = tasks.find(t => t.id === task.seriesId);
-    if (!active || active.lastOccurrence !== task.id || active.done) {
+    if (!canUndoTask(task)) {
       alert('Only the latest completion of an active series can be undone.');
       return;
     }
     active.date = task.date;
-    delete active.lastOccurrence;
+    // Never infer history across a schedule edit, deletion or unlinked legacy record.
+    const previous = tasks.find(t => t.id === task.previousOccurrence &&
+      t.seriesId === active.id && t.done && t.date < task.date);
+    if (previous) active.lastOccurrence = previous.id;
+    else delete active.lastOccurrence;
     tasks.splice(tasks.indexOf(task),1);
     return;
   }
@@ -23,7 +36,7 @@ function toggleTask(task, today) {
   }
   const {id,title,priority,category,date,frequency} = task;
   const occurrence = Store.id();
-  tasks.push({id:occurrence,seriesId:id,title,priority,category,date,done:true,doneAt:today});
+  tasks.push({id:occurrence,seriesId:id,previousOccurrence:task.lastOccurrence,title,priority,category,date,done:true,doneAt:today});
   task.lastOccurrence = occurrence;
   if (frequency === 'Monthly') {
     const base = Habits.date(date > today ? date : today);
@@ -98,10 +111,11 @@ function toggleTask(task, today) {
     };
     const filtered = tasks.filter(t => !filter || (t.category || 'General') === filter);
     const list = filtered.filter(views[tab])
-      .sort((a, b) => tab === 'Completed' ? (b.doneAt || '').localeCompare(a.doneAt || '')
+      .sort((a, b) => tab === 'Completed' ? (b.doneAt || '').localeCompare(a.doneAt || '') ||
+        Number(canUndoTask(b))-Number(canUndoTask(a)) || (b.date || '').localeCompare(a.date || '')
         : byDeadline(a,b));
     const items = list.map(t => el('li', { class: 'task-item'+(t.done?' done':''), 'data-priority':t.priority||'Medium' },
-      el('input', { type: 'checkbox', 'data-task':t.id, checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => {         const index=list.indexOf(t);
+      el('input', { type: 'checkbox', 'data-task':t.id, checked: t.done, disabled:!canUndoTask(t), 'aria-label': 'Done: ' + taskLabel(t), onchange: () => {         const index=list.indexOf(t);
         toggleTask(t,today);
         commit();
         const boxes=Array.from(document.querySelectorAll('#view [data-task]'));
@@ -112,6 +126,8 @@ function toggleTask(task, today) {
         el('div',{class:'task-info'},
           el('small',{class:'task-level'},t.priority||'Medium'),
           el('small',{},t.category||'General'),
+          t.seriesId ? el('small',{},canUndoTask(t)?'Latest · uncheck to undo':'Earlier or archived') : [],
+          t.seriesId && t.doneAt ? el('small',{},'Completed '+Habits.date(t.doneAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})) : [],
           t.frequency ? el('small',{},'↻ '+t.frequency) : [],
           el('small',{class:!t.done&&t.date&&t.date<today?'late':''},
             t.date?(!t.done&&t.date<today?'Overdue · ':'Due ')+Habits.date(t.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'No deadline'))),

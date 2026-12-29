@@ -654,8 +654,8 @@ UI.page('home', 'Home', () => {
 
   const items = [...list].sort((a, b) => a.done - b.done || byPriority(a,b)).map(t =>
     el('li', { class: t.done ? 'done' : '' },
-      el('input', { type: 'checkbox', 'data-tick':'task:'+t.id, checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => { toggleTask(t,today); commit(); } }),
-      el('span', {}, t.title), el('small', { class: 'priority', 'data-level':priorityOf(t) }, priorityOf(t)),
+      el('input', { type: 'checkbox', 'data-tick':'task:'+t.id, checked: t.done, disabled:!canUndoTask(t), 'aria-label': 'Done: ' + taskLabel(t), onchange: () => { toggleTask(t,today); commit(); } }),
+      el('span', {}, taskLabel(t)), el('small', { class: 'priority', 'data-level':priorityOf(t) }, priorityOf(t)),
       el('button', { 'aria-label': 'Delete ' + t.title, onclick: () => { if (confirm('Delete "'+t.title+'"?')) { tasks.splice(tasks.indexOf(t), 1); commit(); } } }, '✕')));
 
   const due = habits.filter(h => Habits.due(h, today) && Habits.start(h)<=today);
@@ -672,15 +672,15 @@ UI.page('home', 'Home', () => {
     const task=list.find(t=>t.id===settings.minimumTask) ||
       list.filter(t=>!t.done).sort(byPriority)[0] || list[0];
     const habit=due.find(h=>h.id===settings.minimumHabit) || due.find(h=>!h.log[today]) || due[0];
-    const row=(name,checked,change)=>el('label',{class:'small-step'},
-      el('input',{type:'checkbox',checked,onchange:()=>{change();commit();}}),name);
+    const row=(name,checked,change,disabled=false)=>el('label',{class:'small-step'},
+      el('input',{type:'checkbox',checked,disabled,onchange:()=>{change();commit();}}),name);
     const studied=Store.data.sessions.some(s=>s.date===today);
     return [el('header',{class:'row ends'},el('h1',{},'Minimum day'),toggle),
       el('div',{class:'grid minimum-grid'},focusCard(today),
-        card('One task','',task?row(task.title,task.done,()=>{
+        card('One task','',task?row(taskLabel(task),task.done,()=>{
           toggleTask(task,today);
           settings.minimumTask=task.lastOccurrence || task.seriesId || task.id;
-        }):form),
+        },!canUndoTask(task)):form),
         card('One habit','',habit?row(habit.name,!!habit.log[today],()=>{
           settings.minimumHabit=habit.id;
           if(habit.log[today])delete habit.log[today];else habit.log[today]=true;
