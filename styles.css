@@ -1201,3 +1201,5 @@ body.glass[data-screen=home] .greeting h1:focus-visible{text-decoration:underlin
   .glass #view{grid-row:1;overflow-y:auto;min-height:0;margin:0}
   .glass #nav{position:static;grid-row:2;margin:6px 7px 0;transform:none}
 }
+.garden-week .week-note{font-size:.92rem;line-height:1.5;color:var(--muted);margin-top:14px;max-width:76ch}
+.garden-week .week-progress{color:var(--text);font-weight:600;margin-top:3px}

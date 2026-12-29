@@ -199,12 +199,13 @@
     const garden=el('section',{class:'garden full','aria-label':'Today’s habits'},
       sorted.map((h,i)=>gardenTile(h,i,today,stats.get(h),edit,remove)));
     const rows = sorted.map((h,i) => el('tr', {},
-      el('th', {}, h.name, el('small', { class: 'muted' }, [h.category, h.target ? Habits.count(h, days[0]) + '/' + h.target : ''].filter(Boolean).join(', '))),
+      el('th', {}, h.name, el('small', { class: 'muted' }, h.category),
+        h.target ? el('small',{class:'week-progress'},(week===0?'This week':'That week')+' · '+Habits.count(h,days[0])+' of '+h.target) : []),
       days.map(d => el('td', {class:'week-day'},
         el('span',{class:'week-caption','aria-hidden':true},short(d,{weekday:'short'}),el('small',{},Number(d.slice(8)))),
         el('button', { class: 'tick' + (h.log[d] ? ' on' : ''), disabled: d > today || !Habits.due(h, d), 'aria-pressed': String(!!h.log[d]),
         'aria-label': h.name + ' ' + d, onclick: () => logWithFeedback(h,d,i) }, !Habits.due(h, d) ? '–' : h.log[d] ? '✓' : ''))),
-      ['Streak','Best','Done'].map((label,index) => {
+      ['Streak','Best','Overall'].map((label,index) => {
         const {current,longest,percent}=stats.get(h);
         const unit=h.target ? ' wk' : ' d';
         return el('td',{class:'week-stat'},el('span',{class:'week-caption'},label),
@@ -214,8 +215,11 @@
         el('button',{onclick:()=>edit(h)},'Edit'),el('button',{onclick:()=>remove(h)},'Delete'))));
     const table = el('div', { class: 'scroll' }, el('table', {},
       el('thead', {}, el('tr', {}, el('th', {}, 'Habit'), days.map(d => el('th', {}, short(d, { weekday: 'narrow' }), el('small', {}, Number(d.slice(8))))),
-        ['Streak', 'Best', 'Done', ''].map(t => el('th', {}, t)))),
+        ['Streak', 'Best', 'Overall', ''].map(t => el('th', {}, t)))),
       el('tbody', {}, rows)));
+    const weeklyNote = habits.some(h=>h.target) ? el('p',{class:'week-note'},
+      el('strong',{},'Overall for flexible habits'),
+      ' compares logged days with weekly targets across weeks. After the first week, this week counts only once you reach your target.') : [];
 
     const now = Habits.date(today), first = new Date(now.getFullYear(), now.getMonth() + month, 1, 12);
     const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
@@ -239,7 +243,7 @@
         habits.length ? [reward,garden] : [],
         card('Week', 'full garden-week', pager(short(days[0], { day: 'numeric', month: 'short' }) + ' to ' + short(days[6], { day: 'numeric', month: 'short' }),
           () => { week--; UI.render(); }, () => { week++; UI.render(); }, week >= 0),
-          habits.length ? table : el('p', { class: 'muted' }, 'No habits yet. Add your first one above.')),
+          weeklyNote, habits.length ? table : el('p', { class: 'muted' }, 'No habits yet. Add your first one above.')),
         card('Month', 'wide garden-month', pager(first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
           () => { month--; UI.render(); }, () => { month++; UI.render(); }, month >= 0), pick,
           el('div', { class: 'cal' }, ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => el('b', {}, d)), cells),
