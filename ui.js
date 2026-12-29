@@ -94,7 +94,7 @@ const UI = (() => {
     const hide=()=>{tip.hidden=true;};
     const show=e=>{
       hide();
-      if(!document.body.classList.contains('glass') || e.pointerType==='touch') return;
+      if(!document.body.classList.contains('glass') || (e.pointerType==='touch' && e.type==='pointerover')) return;
       const link=e.target.closest('nav a,nav button,.summary,.focus-actions .primary');
       if(!link || !link.querySelector('svg')) return;
       tip.textContent=link.textContent.trim();
@@ -104,9 +104,13 @@ const UI = (() => {
       const left=side?r.right+14:r.left+(r.width-tip.offsetWidth)/2;
       const top=side?r.top+(r.height-tip.offsetHeight)/2:r.top-tip.offsetHeight-8;
       tip.style.left=Math.max(4,Math.min(left,innerWidth-tip.offsetWidth-4))+'px';
-      tip.style.top=Math.max(4,top)+'px';
+      tip.style.top=Math.max(4,Math.min(top,innerHeight-tip.offsetHeight-4))+'px';
     };
     document.addEventListener('pointerover',show);
+    document.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch') show(e);
+    });
+    for(const event of ['pointerup','pointercancel']) document.addEventListener(event,hide);
     document.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))show(e);});
     for(const event of ['pointerout','focusout','click','scroll'])document.addEventListener(event,hide,true);
     document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
