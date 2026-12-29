@@ -1190,3 +1190,14 @@ body.glass[data-screen=home] .greeting h1:focus-visible{text-decoration:underlin
   .garden-week .week-day{flex-basis:25%}
   .garden-week .week-day:nth-child(8){margin-right:25%}
 }
+
+/* The phone menu takes its own row, even when More expands. */
+@media(max-width:640px){
+  body.glass{
+    display:grid;grid-template: minmax(0,1fr) auto / minmax(0,1fr);
+    height:100vh;height:100dvh;min-height:0;
+    padding-bottom:calc(7px + env(safe-area-inset-bottom));
+  }
+  .glass #view{grid-row:1;overflow-y:auto;min-height:0;margin:0}
+  .glass #nav{position:static;grid-row:2;margin:6px 7px 0;transform:none}
+}

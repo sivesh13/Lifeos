@@ -18,6 +18,7 @@ const UI = (() => {
       .map(n=>[n.dataset.field,n.value,n===document.activeElement,n.selectionStart,n.selectionEnd]);
     const offsets = [...view.querySelectorAll('.scroll')].map(n=>n.scrollLeft);
     const x = scrollX, y = scrollY;
+    const viewTop = view.scrollTop;
     return () => {
       for (const form of view.querySelectorAll('form[data-draft]')) {
         const values = drafts.get(form.dataset.draft);
@@ -47,6 +48,7 @@ const UI = (() => {
       }
       view.querySelectorAll('.scroll').forEach((n,i)=>n.scrollLeft=offsets[i] || 0);
       scrollTo(x,y);
+      view.scrollTop=viewTop;
     };
   }
   // el('div', {class:'x'}, child, 'text'). Text is never parsed as HTML.
@@ -179,7 +181,7 @@ const UI = (() => {
     day=Store.today();
     view.replaceChildren(...pages[id].render());
     if(id!=='home') pageHeading(view.querySelector('header'),id);
-    if(!restore) window.scrollTo(0,0);
+    if(!restore) { window.scrollTo(0,0); view.scrollTop=0; }
     if (Store.error) view.querySelectorAll('button,input,select').forEach(n=>{
       if (!n.hasAttribute('data-recovery')) n.disabled=true;
     });
