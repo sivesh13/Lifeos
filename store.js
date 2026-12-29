@@ -48,7 +48,9 @@ const Store = (() => {
             check(text(r.name) && r.name.length<=100 && date(r.created) && date(r.date) && r.created<=r.date,label);
             break;
           case 'tasks':
-            check(text(r.title) && maybeDate(r.date) && maybeDate(r.doneAt) && optional(r.done,bool) &&
+            check(optional(r.frequency,x=>['Daily','Weekly','Monthly'].includes(x) && date(r.date)) &&
+              optional(r.monthDay,x=>range(x,1,31)) && optional(r.seriesId,text) && optional(r.lastOccurrence,text) &&
+              text(r.title) && maybeDate(r.date) && maybeDate(r.doneAt) && optional(r.done,bool) &&
               optional(r.category,string) && optional(r.priority,x=>['High','Medium','Low'].includes(x)),label);
             break;
           case 'habits':

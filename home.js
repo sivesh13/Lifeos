@@ -651,7 +651,7 @@ UI.page('home', 'Home', () => {
   const rank = { High: 0, Medium: 1, Low: 2 };
   const items = [...list].sort((a, b) => a.done - b.done || rank[a.priority] - rank[b.priority]).map(t =>
     el('li', { class: t.done ? 'done' : '' },
-      el('input', { type: 'checkbox', 'data-tick':'task:'+t.id, checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => { t.done = !t.done; t.doneAt = t.done ? today : ''; commit(); } }),
+      el('input', { type: 'checkbox', 'data-tick':'task:'+t.id, checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => { toggleTask(t,today); commit(); } }),
       el('span', {}, t.title), el('small', { class: 'priority', 'data-level':t.priority }, t.priority),
       el('button', { 'aria-label': 'Delete ' + t.title, onclick: () => { if (confirm('Delete "'+t.title+'"?')) { tasks.splice(tasks.indexOf(t), 1); commit(); } } }, '✕')));
 
@@ -675,7 +675,8 @@ UI.page('home', 'Home', () => {
     return [el('header',{class:'row ends'},el('h1',{},'Minimum day'),toggle),
       el('div',{class:'grid minimum-grid'},focusCard(today),
         card('One task','',task?row(task.title,task.done,()=>{
-          settings.minimumTask=task.id; task.done=!task.done;task.doneAt=task.done?today:'';
+          toggleTask(task,today);
+          settings.minimumTask=task.lastOccurrence || task.seriesId || task.id;
         }):form),
         card('One habit','',habit?row(habit.name,!!habit.log[today],()=>{
           settings.minimumHabit=habit.id;

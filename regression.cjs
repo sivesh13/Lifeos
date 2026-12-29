@@ -19,3 +19,31 @@ Store.read();
 assert.deepEqual(Store.data,JSON.parse(backup));
 assert.equal(Store.recovery(),previous);
 console.log('Passed restore, recovery, incomplete backup rejection and reload');
+
+const toggle = new Function('Store','UI',load('habits-logic')+';'+load('tasks')+';return toggleTask')(Store,{page(){}});
+for(const [frequency,date,now,next] of [
+  ['Daily','2020-01-01','2025-03-01','2025-03-02'],
+  ['Weekly','2025-01-01','2025-01-23','2025-01-29'],
+  ['Monthly','2024-01-31','2024-01-31','2024-02-29'],
+  ['Monthly','2025-01-31','2025-05-12','2025-05-31'],
+  ['Weekly','2025-02-01','2025-01-30','2025-02-08']
+]){
+  Store.data.tasks=[{id:'series',title:'Walk',frequency,date,done:false}];
+  toggle(Store.data.tasks[0],now);
+  assert.ok(Store.save());
+  Store.read();
+  const [active,history]=Store.data.tasks;
+  assert.equal(Store.data.tasks.length,2);
+  assert.equal(active.date,next);
+  assert.equal(history.doneAt,now);
+  toggle(history,now);
+  assert.equal(Store.data.tasks.length,1);
+  assert.equal(active.date,date);
+}
+const monthly=Store.data.tasks[0];
+Object.assign(monthly,{frequency:'Monthly',date:'2025-01-31'});
+toggle(monthly,monthly.date);
+assert.equal(monthly.date,'2025-02-28');
+toggle(monthly,monthly.date);
+assert.equal(monthly.date,'2025-03-31');
+console.log('Passed daily, weekly, monthly, skipped dates, early completion, undo and month-end');

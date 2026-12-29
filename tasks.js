@@ -1,3 +1,44 @@
+// Keep one active row per series. History contains completions only, never missed dates.
+function toggleTask(task, today) {
+  const tasks = Store.data.tasks;
+  if (task.seriesId && task.done) {
+    const active = tasks.find(t => t.id === task.seriesId);
+    if (!active || active.lastOccurrence !== task.id || active.done) {
+      alert('Only the latest completion of an active series can be undone.');
+      return;
+    }
+    active.date = task.date;
+    delete active.lastOccurrence;
+    tasks.splice(tasks.indexOf(task),1);
+    return;
+  }
+  if (!task.frequency || task.done) {
+    task.done = !task.done;
+    task.doneAt = task.done ? today : '';
+    return;
+  }
+  const {id,title,priority,category,date,frequency} = task;
+  const occurrence = Store.id();
+  tasks.push({id:occurrence,seriesId:id,title,priority,category,date,done:true,doneAt:today});
+  task.lastOccurrence = occurrence;
+  if (frequency === 'Monthly') {
+    const base = Habits.date(date > today ? date : today);
+    const day = task.monthDay || Habits.date(date).getDate();
+    task.monthDay = day;
+    const candidate = offset => {
+      const last = new Date(base.getFullYear(),base.getMonth()+offset+1,0,12);
+      last.setDate(Math.min(day,last.getDate()));
+      return Store.today(last);
+    };
+    const current = candidate(0);
+    task.date = current > today && current > date ? current : candidate(1);
+  } else {
+    const interval = frequency === 'Daily' ? 1 : 7;
+    const elapsed = Math.max(0,Habits.distance(date,today));
+    task.date = Habits.shift(date,(Math.floor(elapsed/interval)+1)*interval);
+  }
+}
+
 (() => {
   let tab = 'Today', filter = '', editing = '';
   const categories = ['General', 'Study', 'Health', 'Fitness', 'Personal'];
@@ -11,11 +52,24 @@
     const category = el('select', { 'aria-label': 'Category' }, options(categories));
     category.value = (old && old.category) || 'General';
     const date = el('input', { type: 'date', 'aria-label': 'Deadline', value: old ? old.date || '' : '' });
+    const frequency = el('select', {'aria-label':'Task recurrence'}, options(['One-time','Daily','Weekly','Monthly']));
+    frequency.value = old?.frequency || 'One-time';
     const commit = () => { Store.save(); UI.render(); };
     const form = el('form', { 'data-draft': 'task:'+ (old ? old.id : ''), onsubmit: e => {
       e.preventDefault();
       if (!title.value.trim() || Store.error) return;
       const values = { title: title.value.trim(), priority: priority.value, category: category.value, date: date.value };
+      if (frequency.value !== 'One-time') {
+        values.frequency = frequency.value;
+        values.date ||= today;
+        values.done = false;
+        values.doneAt = '';
+      }
+      if (old && (old.frequency !== values.frequency || old.date !== values.date)) {
+        delete old.monthDay;
+        delete old.lastOccurrence;
+        delete old.frequency;
+      }
       if (old) Object.assign(old, values); else tasks.push({ id: Store.id(), done: false, ...values });
       if (Store.save()) {
         editing = '';
@@ -26,7 +80,7 @@
         }
       }
       UI.render();
-    } }, title, priority, category, date, el('button', { class: 'primary' }, old ? 'Save changes' : 'Add task'),
+    } }, title, priority, category, date, frequency, el('button', { class: 'primary' }, old ? 'Save changes' : 'Add task'),
       old ? el('button', { type: 'button', onclick: () => { editing = ''; editor.open=false; UI.render(); } }, 'Cancel') : []);
 
     const previous=document.querySelector('#view .task-editor');
@@ -45,8 +99,7 @@
         : (a.date || '').localeCompare(b.date || '') || rank[a.priority] - rank[b.priority]);
     const items = list.map(t => el('li', { class: 'task-item'+(t.done?' done':''), 'data-priority':t.priority||'Medium' },
       el('input', { type: 'checkbox', 'data-task':t.id, checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => {         const index=list.indexOf(t);
-        t.done=!t.done;
-        t.doneAt=t.done ? today : '';
+        toggleTask(t,today);
         commit();
         const boxes=Array.from(document.querySelectorAll('#view [data-task]'));
         const next=boxes.find(b=>b.dataset.task===t.id) || boxes[Math.min(index,boxes.length-1)];
@@ -56,10 +109,11 @@
         el('div',{class:'task-info'},
           el('small',{class:'task-level'},t.priority||'Medium'),
           el('small',{},t.category||'General'),
+          t.frequency ? el('small',{},'↻ '+t.frequency) : [],
           el('small',{class:!t.done&&t.date&&t.date<today?'late':''},
             t.date?(!t.done&&t.date<today?'Overdue · ':'Due ')+Habits.date(t.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'No deadline'))),
       el('div',{class:'task-tools'},
-        el('button',{type:'button','aria-label':'Edit '+t.title,onclick:()=>{
+        t.seriesId ? [] : el('button',{type:'button','aria-label':'Edit '+t.title,onclick:()=>{
           if(old===t){editor.open=true;title.focus();return;}
           if(form.dirty&&!confirm('Discard unsaved task changes?'))return;
           editing=t.id;UI.render();document.querySelector('.task-editor input')?.focus();
