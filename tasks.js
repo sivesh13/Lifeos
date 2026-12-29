@@ -39,7 +39,8 @@
       Completed: t => t.done
     };
     const rank = { High: 0, Medium: 1, Low: 2 };
-    const list = tasks.filter(t => views[tab](t) && (!filter || (t.category || 'General') === filter))
+    const filtered = tasks.filter(t => !filter || (t.category || 'General') === filter);
+    const list = filtered.filter(views[tab])
       .sort((a, b) => tab === 'Completed' ? (b.doneAt || '').localeCompare(a.doneAt || '')
         : (a.date || '').localeCompare(b.date || '') || rank[a.priority] - rank[b.priority]);
     const items = list.map(t => el('li', { class: 'task-item'+(t.done?' done':''), 'data-priority':t.priority||'Medium' },
@@ -73,7 +74,7 @@
       el('option', { value: '' }, 'All categories'), options(categories));
     pick.value = filter;
     const tabs = el('div', { class: 'row task-tabs' }, Object.keys(views).map(name => el('button', { 'aria-pressed':String(name===tab), class: name === tab ? 'primary' : '',
-      onclick: () => { tab = name; UI.render(); document.querySelector('#view [aria-pressed=true]')?.focus(); } }, name + ' (' + tasks.filter(views[name]).length + ')')), pick);
+      onclick: () => { tab = name; UI.render(); document.querySelector('#view [aria-pressed=true]')?.focus(); } }, name + ' (' + filtered.filter(views[name]).length + ')')), pick);
 
     return [el('header', {}, el('h1', {}, 'Tasks')),
       el('div', { class: 'grid' },
