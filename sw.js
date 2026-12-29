@@ -1,6 +1,6 @@
 // Cache only the application shell. Personal data and Firebase never enter Cache Storage.
 const prefix='lifeos-shell-'+self.registration.scope+'-';
-const cacheName=prefix+'glass2';
+const cacheName=prefix+'glass3';
 const home=new URL('index.html',self.registration.scope).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName);
@@ -8,7 +8,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   if(!response.ok)throw Error('Missing index');
   const html=await response.clone().text();
   const paths=[...html.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css)\?v=\w+)"/g)].map(m=>m[1]);
-  if(!paths.includes('install.js?v=glass2'))throw Error('Release mismatch');
+  if(!paths.includes('install.js?v=glass3'))throw Error('Release mismatch');
   paths.push('manifest.webmanifest','life-180.png','life-192.png','life-512.png');
   await cache.addAll(paths.map(p=>new Request(new URL(p,home),{cache:'reload'})));
   await cache.put(home,response);

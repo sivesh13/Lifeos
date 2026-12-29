@@ -624,6 +624,10 @@ function miniGarden(habits,due,day){
           Habits.miniFlower(h,day,i))))
     ] : el('a',{href:'#habits',class:'home-link'},habits.length?'Nothing scheduled today':'Add your first habit'));
 }
+const priorityRank = { High: 0, Medium: 1, Low: 2 };
+const priorityOf = task => task.priority ?? 'Medium';
+const byPriority = (a,b) => priorityRank[priorityOf(a)] - priorityRank[priorityOf(b)];
+
 UI.page('home', 'Home', () => {
   const { el } = UI, { settings, tasks, habits, topics } = Store.data, today = Store.today();
   function card(title,cls,...children) {
@@ -648,11 +652,10 @@ UI.page('home', 'Home', () => {
     commit();
   } }, title, priority, el('button', { class: 'primary' }, 'Add task'));
 
-  const rank = { High: 0, Medium: 1, Low: 2 };
-  const items = [...list].sort((a, b) => a.done - b.done || rank[a.priority] - rank[b.priority]).map(t =>
+  const items = [...list].sort((a, b) => a.done - b.done || byPriority(a,b)).map(t =>
     el('li', { class: t.done ? 'done' : '' },
       el('input', { type: 'checkbox', 'data-tick':'task:'+t.id, checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => { toggleTask(t,today); commit(); } }),
-      el('span', {}, t.title), el('small', { class: 'priority', 'data-level':t.priority }, t.priority),
+      el('span', {}, t.title), el('small', { class: 'priority', 'data-level':priorityOf(t) }, priorityOf(t)),
       el('button', { 'aria-label': 'Delete ' + t.title, onclick: () => { if (confirm('Delete "'+t.title+'"?')) { tasks.splice(tasks.indexOf(t), 1); commit(); } } }, '✕')));
 
   const due = habits.filter(h => Habits.due(h, today) && Habits.start(h)<=today);
@@ -667,7 +670,7 @@ UI.page('home', 'Home', () => {
   }},minimal?'Full dashboard':'Minimum day');
   if(minimal){
     const task=list.find(t=>t.id===settings.minimumTask) ||
-      list.filter(t=>!t.done).sort((a,b)=>rank[a.priority]-rank[b.priority])[0] || list[0];
+      list.filter(t=>!t.done).sort(byPriority)[0] || list[0];
     const habit=due.find(h=>h.id===settings.minimumHabit) || due.find(h=>!h.log[today]) || due[0];
     const row=(name,checked,change)=>el('label',{class:'small-step'},
       el('input',{type:'checkbox',checked,onchange:()=>{change();commit();}}),name);

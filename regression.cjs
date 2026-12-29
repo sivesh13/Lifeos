@@ -47,3 +47,12 @@ assert.equal(monthly.date,'2025-02-28');
 toggle(monthly,monthly.date);
 assert.equal(monthly.date,'2025-03-31');
 console.log('Passed daily, weekly, monthly, skipped dates, early completion, undo and month-end');
+
+const {priorityOf,byPriority} = new Function('UI',load('home')+
+  ';return {priorityOf,byPriority}')( {page(){}} );
+const legacy = Object.freeze({title:'Read one chapter'});
+const ordered = [{priority:'Low'},legacy,{priority:'High'}].sort(byPriority);
+assert.deepEqual(ordered.map(priorityOf),['High','Medium','Low']);
+assert.equal(byPriority(legacy,{priority:'Medium'}),0);
+assert.ok(!Object.hasOwn(legacy,'priority'));
+console.log('Passed Home priority fallback, ordering and unchanged legacy record');
