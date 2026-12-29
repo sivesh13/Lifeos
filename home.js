@@ -624,6 +624,7 @@ function miniGarden(habits,due,day){
           Habits.miniFlower(h,day,i))))
     ] : el('a',{href:'#habits',class:'home-link'},habits.length?'Nothing scheduled today':'Add your first habit'));
 }
+let prioritiesExpanded = false;
 const priorityRank = { High: 0, Medium: 1, Low: 2 };
 const priorityOf = task => task.priority ?? 'Medium';
 const byPriority = (a,b) => priorityRank[priorityOf(a)] - priorityRank[priorityOf(b)];
@@ -710,7 +711,17 @@ UI.page('home', 'Home', () => {
       kpi('Tasks done',done+' of '+list.length,'tasks'),
       kpi('Best current streak',streak,'flame'),
       kpi('Study, 7 days',Study.minutes(today)<6?Study.minutes(today)+' min':(Study.minutes(today)/60).toFixed(1)+' h','study'),
-      card('Today’s priorities', 'wide day-plan', form, items.length ? el('ul', {}, items) : el('p', { class: 'muted' }, 'No tasks yet. Add your first one above.')),
+      card('Today’s priorities', 'wide day-plan', form,
+        items.length ? el('ul', {id:'today-list',class:prioritiesExpanded?'expanded':''}, items)
+          : el('p', { class: 'muted' }, 'No tasks yet. Add your first one above.'),
+        items.length>3 ? el('button',{type:'button',class:'priority-toggle',
+          'aria-controls':'today-list','aria-expanded':String(prioritiesExpanded),
+          onclick:e=>{
+            prioritiesExpanded=!prioritiesExpanded;
+            document.getElementById('today-list').classList.toggle('expanded',prioritiesExpanded);
+            e.currentTarget.setAttribute('aria-expanded',String(prioritiesExpanded));
+            e.currentTarget.textContent=prioritiesExpanded?'Show fewer tasks':'Show all '+items.length+' tasks';
+          }},prioritiesExpanded?'Show fewer tasks':'Show all '+items.length+' tasks') : []),
 
       miniGarden(habits,due,today),
       forestCard(habits,today),

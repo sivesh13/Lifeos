@@ -887,6 +887,7 @@ body.glass[data-screen=home] .greeting h1:focus-visible{text-decoration:underlin
  body.glass[data-screen=home] nav{border-radius:50px;background-clip:padding-box;border:1px solid var(--edge)}
  body.glass[data-screen=home] nav a{border-radius:23px}
 }
+.glass .priority-toggle{display:none}
 @media(min-width:1201px){
  [data-screen=home] .grid>.later-list{grid-area:5/1/6/3}
  [data-screen=home] .grid>.orange{grid-area:5/3/6/5}
@@ -897,7 +898,8 @@ body.glass[data-screen=home] .greeting h1:focus-visible{text-decoration:underlin
  [data-screen=home] .grid>:is(.later-list,.orange,.goal-list) h2{font-size:clamp(1.25rem,1.45vw,1.65rem);line-height:1.12}
  [data-screen=home] .grid>.recent-card .recent-item{grid-template-columns:36px minmax(0,1fr) auto;gap:9px}
  [data-screen=home] .recent-icon{width:36px;height:36px}
- [data-screen=home] .grid>.day-plan ul{max-height:190px;overflow-y:auto;scrollbar-width:thin}
+ .glass .day-plan #today-list:not(.expanded)>li:nth-child(n+4){display:none}
+ .glass .day-plan .priority-toggle{display:inline-flex;margin-top:8px;min-height:44px}
  [data-screen=home] .heat-card{--cell:clamp(24px,calc(2.63vw - 11px),41px)}
 }
 @media(min-width:1201px) and (max-width:1500px){
