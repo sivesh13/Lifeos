@@ -1218,3 +1218,15 @@ body.glass[data-screen=home] .greeting h1:focus-visible{text-decoration:underlin
   .glass .update-notice ~ #view{grid-row:2}
   .glass:has(>.update-notice) #nav{grid-row:3;max-height:45dvh}
 }
+
+/* Health accepts exact percentages for the selected day. */
+.health-energy{min-width:0;border-block:1px solid var(--line);padding:10px 0 12px;margin:4px 0}
+.health-energy label span{display:flex;align-items:center;gap:6px;font-weight:650}
+.glass .health-energy #energy-number{width:84px;text-align:center;font:inherit;font-variant-numeric:tabular-nums}
+.glass .health-energy input[type=range]{
+  display:block;width:100%;min-width:0;height:44px;padding:0;border:0;
+  box-shadow:none;background:transparent;accent-color:var(--ink);cursor:pointer
+}
+.health-energy.unrated input[type=range]{opacity:.7}
+#health-energy-note,.legacy-energy{font-size:.9rem;line-height:1.45}
+.legacy-energy:not(:empty){margin-top:4px;color:var(--ink)}

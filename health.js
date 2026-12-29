@@ -1,5 +1,62 @@
 (() => {
   let chosen = '';
+
+  function energyEditor(date,today) {
+    const {el}=UI;
+    const legacy=Store.data.days[date]?.energy;
+    const limits={min:0,max:100,step:1,'aria-describedby':'health-energy-note'};
+    const field=el('input',{...limits,type:'number',id:'energy-number',inputmode:'numeric',
+      placeholder:'—','aria-label':'Energy percentage'});
+    const slider=el('input',{...limits,type:'range','aria-label':'Energy slider'});
+    const note=el('div',{class:'muted',id:'health-energy-note'});
+    const previous=el('div',{class:'legacy-energy'});
+    const box=el('div',{class:'health-energy'},
+      el('label',{for:'energy-number'},'Energy',el('span',{},field,'%')),
+      slider,note,previous);
+
+    function paint(n){
+      const blank=n===null;
+      field.value=blank?'':n;
+      slider.value=blank?50:n;
+      slider.setAttribute('aria-valuetext',blank?'Not recorded':n+' percent');
+      box.classList.toggle('unrated',blank);
+      note.textContent=blank?'Not recorded. Slide or enter a percentage.':
+        date===today?'Also shown on Home.':'Saved for the selected date.';
+      previous.textContent=Number.isInteger(legacy) && n!==legacy*10 ?
+        'Previous Health rating: '+legacy+'/10' : '';
+    }
+    function commit(n){
+      if(!box.isConnected) return;
+      if(!Store.saveEnergy(date,n)){ UI.render(); return; }
+      paint(n);
+    }
+    field.addEventListener('change',()=>{
+      if(field.value==='' || !field.checkValidity()){
+        if(!field.validity.valid) field.reportValidity();
+        paint(Store.energyFor(date));
+        return;
+      }
+      commit(field.valueAsNumber);
+    });
+    field.addEventListener('keydown',e=>{
+      if(e.key==='Enter' && field.reportValidity()) field.blur();
+      if(e.key==='Escape') paint(Store.energyFor(date));
+    });
+    slider.addEventListener('input',()=>{
+      field.value=slider.value;
+      slider.setAttribute('aria-valuetext',slider.value+' percent');
+    });
+    const saveSlider=()=>commit(slider.valueAsNumber);
+    slider.addEventListener('change',saveSlider);
+    slider.addEventListener('click',saveSlider);
+    slider.addEventListener('pointercancel',()=>paint(Store.energyFor(date)));
+    slider.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();saveSlider();}
+    });
+    paint(Store.energyFor(date));
+    return box;
+  }
+
   UI.page('health', 'Health', () => {
     const { el, card } = UI, { days, workouts, meals } = Store.data, today = Store.today();
     const date = chosen || today, log = days[date] || {};
@@ -36,8 +93,7 @@
     return [el('header', {}, el('h1', {}, 'Health'),
         el('input', { type: 'date', 'aria-label': 'Log date', value: date, max: today, onchange: e => { if (!e.target.reportValidity()) return; chosen = e.target.value === today ? '' : e.target.value; UI.render(); } })),
       el('div', { class: 'grid' },
-        card('Sleep and recovery', 'sleep-entry', el('div', { class: 'row' }, number('sleep', 'Sleep (hours)', 0, 24, 0.25), number('energy', 'Energy (1-10)', 1, 10), number('recovery', 'Recovery (1-5)', 1, 5), note),
-          log.energyPercent===undefined ? [] : el('p',{class:'muted'},'Home energy check-in: '+log.energyPercent+'%')),
+        card('Sleep and recovery', 'sleep-entry', el('div', { class: 'row' }, number('sleep', 'Sleep (hours)', 0, 24, 0.25), number('recovery', 'Recovery (1-5)', 1, 5), energyEditor(date,today), note)),
         card('Water', 'water-log', el('div',{class:'water-reading'},glass,
           el('div',{},el('div',{class:'big',role:'status'},water+' glasses'),el('small',{},Math.round(water*12.5)+'% of 8 glasses'))), el('div', { class: 'row' },
           el('button', { 'aria-label':'Remove one glass', disabled: !water, onclick: () => set('water', water - 1) }, '− 1'), el('button', { 'aria-label':'Add one glass', disabled:water>=Number.MAX_SAFE_INTEGER, onclick: () => set('water', water + 1) }, '+ 1'))),
