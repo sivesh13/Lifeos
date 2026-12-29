@@ -56,3 +56,13 @@ assert.deepEqual(ordered.map(priorityOf),['High','Medium','Low']);
 assert.equal(byPriority(legacy,{priority:'Medium'}),0);
 assert.ok(!Object.hasOwn(legacy,'priority'));
 console.log('Passed Home priority fallback, ordering and unchanged legacy record');
+
+const byDeadline = new Function('UI','byPriority',load('tasks')+
+  ';return byDeadline')({page(){}},byPriority);
+const missing = Object.freeze({date:'2026-01-02',title:'Read'});
+const sameDay = [missing,{date:missing.date,priority:'Low'},{date:missing.date,priority:'High'}];
+assert.deepEqual(sameDay.sort(byDeadline).map(priorityOf),['High','Medium','Low']);
+assert.equal(byDeadline(missing,{date:missing.date,priority:'Medium'}),0);
+assert.ok(byDeadline({date:'2026-01-01',priority:'Low'},missing)<0);
+assert.ok(!Object.hasOwn(missing,'priority'));
+console.log('Passed Tasks deadline order and missing priority fallback');

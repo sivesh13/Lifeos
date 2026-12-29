@@ -1,3 +1,7 @@
+function byDeadline(a,b) {
+  return (a.date || '').localeCompare(b.date || '') || byPriority(a,b);
+}
+
 // Keep one active row per series. History contains completions only, never missed dates.
 function toggleTask(task, today) {
   const tasks = Store.data.tasks;
@@ -92,11 +96,10 @@ function toggleTask(task, today) {
       Upcoming: t => !t.done && t.date > today,
       Completed: t => t.done
     };
-    const rank = { High: 0, Medium: 1, Low: 2 };
     const filtered = tasks.filter(t => !filter || (t.category || 'General') === filter);
     const list = filtered.filter(views[tab])
       .sort((a, b) => tab === 'Completed' ? (b.doneAt || '').localeCompare(a.doneAt || '')
-        : (a.date || '').localeCompare(b.date || '') || rank[a.priority] - rank[b.priority]);
+        : byDeadline(a,b));
     const items = list.map(t => el('li', { class: 'task-item'+(t.done?' done':''), 'data-priority':t.priority||'Medium' },
       el('input', { type: 'checkbox', 'data-task':t.id, checked: t.done, 'aria-label': 'Done: ' + t.title, onchange: () => {         const index=list.indexOf(t);
         toggleTask(t,today);
