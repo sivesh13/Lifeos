@@ -1188,7 +1188,8 @@ body.glass[data-screen=home] .greeting h1:focus-visible{text-decoration:underlin
   .garden-week .week-stat .week-caption{color:var(--muted);font-weight:400}
   .garden-week .acts{flex:0 0 100%;text-align:right}
 }
-@container (max-width: 346px){
+/* Seven 44px controls with at least 2px per column for spacing. */
+@container (max-width: 321px){
   .garden-week .week-day{flex-basis:25%}
   .garden-week .week-day:nth-child(8){margin-right:25%}
 }
